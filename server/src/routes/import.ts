@@ -3,7 +3,11 @@ import { importStars, getRateLimitStatus } from '../connectors/github.js';
 import { importBookmarks, parseBookmarksFile } from '../connectors/chrome.js';
 import { importBluesky } from '../connectors/bluesky.js';
 import { getAuthUrl, exchangeCode, importSubscriptions, getQuotaStatus } from '../connectors/youtube.js';
+import { getFacebookAuthUrl, exchangeFacebookCode, importFacebook, importFacebookExport } from '../connectors/facebook.js';
 import crypto from 'crypto';
+import path from 'path';
+import fs from 'fs';
+import os from 'os';
 
 const router = Router();
 
@@ -190,6 +194,117 @@ router.get('/youtube/status', async (req, res) => {
   } catch (error) {
     console.error('YouTube status check error:', error);
     res.status(500).json({ error: 'Failed to check YouTube quota status' });
+  }
+});
+
+// GET /api/import/facebook/start - Initiate OAuth
+router.get('/facebook/start', (req, res) => {
+  const state = crypto.randomUUID();
+  pendingOAuth.set(state, { timestamp: Date.now() });
+  
+  // Clean up old states (older than 10 minutes)
+  const tenMinutesAgo = Date.now() - 600000;
+  for (const [key, value] of pendingOAuth) {
+    if (value.timestamp < tenMinutesAgo) {
+      pendingOAuth.delete(key);
+    }
+  }
+  
+  try {
+    const authUrl = getFacebookAuthUrl(state);
+    res.json({ authUrl });
+  } catch (error: any) {
+    console.error('Facebook OAuth start error:', error.message);
+    if (error.message.includes('not configured')) {
+      return res.status(503).json({ 
+        error: 'Facebook OAuth not configured',
+        fallback: true,
+        message: 'Facebook API credentials not set. Please use the export upload option instead.'
+      });
+    }
+    res.status(500).json({ error: 'Failed to generate Facebook auth URL' });
+  }
+});
+
+// GET /api/import/facebook/callback - Handle OAuth redirect
+router.get('/facebook/callback', async (req, res) => {
+  const { code, state, error: oauthError } = req.query;
+  
+  if (oauthError) {
+    console.error('Facebook OAuth error:', oauthError);
+    return res.redirect(`/?error=facebook_auth_failed&details=${oauthError}`);
+  }
+  
+  if (!code || !state) {
+    return res.redirect('/?error=facebook_missing_params');
+  }
+  
+  // Verify state exists
+  if (!pendingOAuth.has(state as string)) {
+    return res.redirect('/?error=facebook_invalid_state');
+  }
+  
+  pendingOAuth.delete(state as string);
+  
+  try {
+    console.log('Exchanging Facebook OAuth code...');
+    const tokens = await exchangeFacebookCode(code as string);
+    
+    // Try to import via API (will likely fail with permission error)
+    console.log('Attempting Facebook API import...');
+    const result = await importFacebook(tokens.accessToken);
+    
+    // If successful, redirect with success
+    const resultData = Buffer.from(JSON.stringify(result)).toString('base64');
+    res.redirect(`/?facebook=imported&result=${resultData}`);
+  } catch (error: any) {
+    console.error('Facebook import error:', error.message);
+    
+    // Check if this is a fallback error (API permissions not granted)
+    if (error.message.includes('FALLBACK:')) {
+      const fallbackMessage = encodeURIComponent(error.message);
+      return res.redirect(`/?error=facebook_api_blocked&fallback=true&message=${fallbackMessage}`);
+    }
+    
+    res.redirect('/?error=facebook_import_failed');
+  }
+});
+
+// POST /api/import/facebook/upload - Upload Facebook export
+router.post('/facebook/upload', async (req, res) => {
+  try {
+    const exportData = req.body;
+    
+    if (!exportData) {
+      return res.status(400).json({ error: 'Export data required' });
+    }
+    
+    // Write export data to temp file for parsing
+    const tempDir = fs.mkdtempSync(path.join(os.tmpdir(), 'facebook-import-'));
+    const tempFile = path.join(tempDir, 'export.json');
+    
+    fs.writeFileSync(tempFile, JSON.stringify(exportData, null, 2));
+    
+    console.log('Starting Facebook export import from temp file...');
+    const result = await importFacebookExport(tempFile);
+    
+    // Clean up temp file
+    fs.rmSync(tempDir, { recursive: true, force: true });
+    
+    res.json({
+      success: true,
+      imported: result.pagesImported + result.groupsImported,
+      pagesImported: result.pagesImported,
+      groupsImported: result.groupsImported,
+      method: result.method,
+      message: `Imported ${result.pagesImported} pages and ${result.groupsImported} groups from Facebook export`,
+    });
+  } catch (error: any) {
+    console.error('Facebook export import error:', error);
+    res.status(500).json({ 
+      error: 'Failed to import Facebook export',
+      details: error.message
+    });
   }
 });
 

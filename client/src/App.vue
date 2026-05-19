@@ -78,7 +78,7 @@ function handleRetry() {
 }
 
 // Export functions
-import { exportJson, exportHtml, importGitHub, importChrome, importBluesky, startYouTubeOAuth, importYouTube } from './api';
+import { exportJson, exportHtml, importGitHub, importChrome, importBluesky, startYouTubeOAuth, importYouTube, startFacebookOAuth, importFacebookExport } from './api';
 
 async function handleExportJson() {
   console.log('[App] Exporting JSON...');
@@ -102,15 +102,16 @@ async function handleExportHtml() {
 
 // Import state
 const showImportModal = ref(false);
-const importType = ref<'github' | 'chrome' | 'bluesky' | 'youtube' | null>(null);
+const importType = ref<'github' | 'chrome' | 'bluesky' | 'youtube' | 'facebook' | null>(null);
 const githubToken = ref('');
 const chromeFile = ref<File | null>(null);
 const blueskyHandle = ref('');
 const blueskyAppPassword = ref('');
 const youtubeRefreshToken = ref('');
+const facebookExportData = ref('');
 const isImporting = ref(false);
 
-function openImportModal(type: 'github' | 'chrome' | 'bluesky' | 'youtube') {
+function openImportModal(type: 'github' | 'chrome' | 'bluesky' | 'youtube' | 'facebook') {
   importType.value = type;
   showImportModal.value = true;
   githubToken.value = '';
@@ -118,6 +119,7 @@ function openImportModal(type: 'github' | 'chrome' | 'bluesky' | 'youtube') {
   blueskyHandle.value = '';
   blueskyAppPassword.value = '';
   youtubeRefreshToken.value = '';
+  facebookExportData.value = '';
 }
 
 function closeImportModal() {
@@ -128,6 +130,7 @@ function closeImportModal() {
   blueskyHandle.value = '';
   blueskyAppPassword.value = '';
   youtubeRefreshToken.value = '';
+  facebookExportData.value = '';
 }
 
 function handleChromeFileSelect(event: Event) {
@@ -144,6 +147,21 @@ async function handleYouTubeOAuth() {
     window.location.href = result.data.authUrl;
   } else if (result.error) {
     console.error('[App] YouTube OAuth failed:', result.error);
+  }
+}
+
+async function handleFacebookOAuth() {
+  console.log('[App] Starting Facebook OAuth...');
+  const result = await startFacebookOAuth();
+  if (result.data?.authUrl) {
+    window.location.href = result.data.authUrl;
+  } else if (result.error) {
+    console.error('[App] Facebook OAuth failed:', result.error);
+    // Check if this is a fallback-required error
+    if (result.details?.fallback) {
+      // Switch to export upload mode
+      alert('Facebook OAuth is not available. Please use the export upload option instead.');
+    }
   }
 }
 
@@ -209,6 +227,26 @@ async function handleImport() {
       }
       // Refresh items after import
       await fetchItems();
+    } else if (importType.value === 'facebook') {
+      if (!facebookExportData.value.trim()) {
+        console.error('[App] Facebook export data required');
+        return;
+      }
+      console.log('[App] Importing Facebook export...');
+      try {
+        const exportData = JSON.parse(facebookExportData.value);
+        const result = await importFacebookExport(exportData);
+        if (result.error) {
+          console.error('[App] Facebook import failed:', result.error);
+        } else if (result.data) {
+          console.log('[App] Facebook import completed:', result.data);
+        }
+        // Refresh items after import
+        await fetchItems();
+      } catch (parseErr) {
+        console.error('[App] Invalid JSON:', parseErr);
+        return;
+      }
     }
     closeImportModal();
   } catch (err) {
@@ -299,6 +337,12 @@ async function handleImport() {
               </svg>
               Import YouTube
             </button>
+            <button class="import-btn" @click="openImportModal('facebook')" title="Import Facebook Data">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor">
+                <path d="M24 12.073c0-6.627-5.373-12-12-12s-12 5.373-12 12c0 5.99 4.388 10.954 10.125 11.854v-8.385H7.078v-3.47h3.047V9.43c0-3.007 1.792-4.669 4.533-4.669 1.312 0 2.686.235 2.686.235v2.953H15.83c-1.491 0-1.956.925-1.956 1.874v2.25h3.328l-.532 3.47h-2.796v8.385C19.612 23.027 24 18.062 24 12.073z"/>
+              </svg>
+              Import Facebook
+            </button>
           </div>
 
           <!-- Export buttons -->
@@ -348,7 +392,7 @@ async function handleImport() {
       <div v-if="showImportModal" class="modal-overlay" @click.self="closeImportModal">
         <div class="modal-content">
           <div class="modal-header">
-            <h2>{{ importType === 'github' ? 'Import GitHub Stars' : importType === 'chrome' ? 'Import Chrome Bookmarks' : importType === 'bluesky' ? 'Import Bluesky Follows' : 'Import YouTube Subscriptions' }}</h2>
+            <h2>{{ importType === 'github' ? 'Import GitHub Stars' : importType === 'chrome' ? 'Import Chrome Bookmarks' : importType === 'bluesky' ? 'Import Bluesky Follows' : importType === 'youtube' ? 'Import YouTube Subscriptions' : importType === 'facebook' ? 'Import Facebook Data' : 'Import' }}</h2>
             <button class="modal-close" @click="closeImportModal">&times;</button>
           </div>
           
@@ -409,6 +453,28 @@ async function handleImport() {
               <button class="btn-secondary" style="margin-top: 8px;" @click="handleYouTubeOAuth">
                 Connect YouTube (OAuth)
               </button>
+            </div>
+
+            <div v-if="importType === 'facebook'" class="facebook-import">
+              <div class="form-group">
+                <label>Option 1: OAuth (may require Facebook App Review)</label>
+                <button class="btn-secondary" style="width: 100%; margin-bottom: 12px;" @click="handleFacebookOAuth">
+                  Connect Facebook (OAuth)
+                </button>
+                <p class="form-hint" style="margin-bottom: 16px;">Note: Facebook requires App Review for API access. If OAuth fails, use the export option below.</p>
+              </div>
+              
+              <div class="form-group">
+                <label for="facebook-export">Option 2: Upload Facebook Export</label>
+                <textarea 
+                  id="facebook-export"
+                  v-model="facebookExportData" 
+                  placeholder='Paste your Facebook export JSON here (e.g., {"liked_pages": [...], "groups": [...]})'
+                  rows="8"
+                  style="width: 100%; padding: 10px 12px; border: 1px solid #e5e5e5; border-radius: 6px; font-size: 14px; font-family: monospace; resize: vertical;"
+                ></textarea>
+                <p class="form-hint">Download your data from Facebook: Settings → Your Facebook Information → Download Your Information → Select "Liked Pages" and "Groups" as JSON</p>
+              </div>
             </div>
           </div>
           

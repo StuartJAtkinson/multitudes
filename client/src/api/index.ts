@@ -234,3 +234,22 @@ export async function importYouTube(refreshToken: string): Promise<ApiResponse<{
 export async function getYouTubeQuotaStatus(refreshToken: string): Promise<ApiResponse<{ allowed: boolean; reason?: string; message?: string }>> {
   return fetchApi<{ allowed: boolean; reason?: string; message?: string }>(`/import/youtube/status?refreshToken=${encodeURIComponent(refreshToken)}`);
 }
+
+/**
+ * Get Facebook OAuth authorization URL
+ * Note: This will likely fail due to App Review requirements
+ */
+export async function startFacebookOAuth(): Promise<ApiResponse<{ authUrl: string }>> {
+  return fetchApi<{ authUrl: string }>('/import/facebook/start');
+}
+
+/**
+ * Import Facebook data from a JSON export file
+ * Accepts parsed Facebook export JSON (liked_pages, groups)
+ */
+export async function importFacebookExport(exportData: unknown): Promise<ApiResponse<{ success: boolean; imported: number; pagesImported: number; groupsImported: number; method: string; message: string }>> {
+  return fetchApi<{ success: boolean; imported: number; pagesImported: number; groupsImported: number; method: string; message: string }>('/import/facebook/upload', {
+    method: 'POST',
+    body: JSON.stringify(exportData),
+  });
+}
