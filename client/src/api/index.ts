@@ -1,0 +1,212 @@
+import type { Item, Category, CreateItemInput, UpdateItemInput, CreateCategoryInput, ListParams, ApiResponse } from '../types';
+
+const API_BASE = '/api';
+
+// Generic fetch wrapper with error handling
+async function fetchApi<T>(endpoint: string, options?: RequestInit): Promise<ApiResponse<T>> {
+  try {
+    const response = await fetch(`${API_BASE}${endpoint}`, {
+      ...options,
+      headers: {
+        'Content-Type': 'application/json',
+        ...options?.headers,
+      },
+    });
+
+    if (!response.ok) {
+      const errorData = await response.json().catch(() => ({}));
+      return {
+        error: errorData.error || `HTTP ${response.status}`,
+        details: errorData.details,
+      };
+    }
+
+    const data = await response.json();
+    return { data };
+  } catch (err) {
+    console.error(`API Error [${endpoint}]:`, err);
+    return {
+      error: err instanceof Error ? err.message : 'Network error',
+    };
+  }
+}
+
+// ==================
+// Items API
+// ==================
+
+/**
+ * Fetch all items with optional filtering
+ */
+export async function getItems(params?: ListParams): Promise<ApiResponse<Item[]>> {
+  const queryParams = new URLSearchParams();
+  if (params?.sourceType) queryParams.set('sourceType', params.sourceType);
+  if (params?.categoryId) queryParams.set('categoryId', params.categoryId);
+  if (params?.limit) queryParams.set('limit', String(params.limit));
+  if (params?.offset) queryParams.set('offset', String(params.offset));
+  
+  const queryString = queryParams.toString();
+  const endpoint = queryString ? `/items?${queryString}` : '/items';
+  return fetchApi<Item[]>(endpoint);
+}
+
+/**
+ * Fetch a single item by ID
+ */
+export async function getItem(id: string): Promise<ApiResponse<Item>> {
+  return fetchApi<Item>(`/items/${id}`);
+}
+
+/**
+ * Create a new item
+ */
+export async function createItem(input: CreateItemInput): Promise<ApiResponse<Item>> {
+  return fetchApi<Item>('/items', {
+    method: 'POST',
+    body: JSON.stringify(input),
+  });
+}
+
+/**
+ * Update an existing item
+ */
+export async function updateItem(id: string, input: UpdateItemInput): Promise<ApiResponse<Item>> {
+  return fetchApi<Item>(`/items/${id}`, {
+    method: 'PATCH',
+    body: JSON.stringify(input),
+  });
+}
+
+/**
+ * Delete an item
+ */
+export async function deleteItem(id: string): Promise<ApiResponse<{ success: boolean }>> {
+  return fetchApi<{ success: boolean }>(`/items/${id}`, {
+    method: 'DELETE',
+  });
+}
+
+// ==================
+// Categories API
+// ==================
+
+/**
+ * Fetch all categories
+ */
+export async function getCategories(): Promise<ApiResponse<Category[]>> {
+  return fetchApi<Category[]>('/categories');
+}
+
+/**
+ * Fetch a single category by ID
+ */
+export async function getCategory(id: string): Promise<ApiResponse<Category>> {
+  return fetchApi<Category>(`/categories/${id}`);
+}
+
+/**
+ * Create a new category
+ */
+export async function createCategory(input: CreateCategoryInput): Promise<ApiResponse<Category>> {
+  return fetchApi<Category>('/categories', {
+    method: 'POST',
+    body: JSON.stringify(input),
+  });
+}
+
+/**
+ * Delete a category
+ */
+export async function deleteCategory(id: string): Promise<ApiResponse<{ success: boolean }>> {
+  return fetchApi<{ success: boolean }>(`/categories/${id}`, {
+    method: 'DELETE',
+  });
+}
+
+// ==================
+// Export API
+// ==================
+
+/**
+ * Export all items as JSON file
+ * Downloads a JSON file containing all items with their categories
+ */
+export async function exportJson(): Promise<void> {
+  const response = await fetch(`${API_BASE}/export/json`);
+  if (!response.ok) {
+    throw new Error(`Export failed: ${response.statusText}`);
+  }
+  const blob = await response.blob();
+  triggerDownload(blob, `bookmarks-${new Date().toISOString().split('T')[0]}.json`);
+}
+
+/**
+ * Export all items as HTML bookmark file
+ * Downloads an HTML file in Netscape Bookmark format
+ */
+export async function exportHtml(): Promise<void> {
+  const response = await fetch(`${API_BASE}/export/html`);
+  if (!response.ok) {
+    throw new Error(`Export failed: ${response.statusText}`);
+  }
+  const blob = await response.blob();
+  triggerDownload(blob, `bookmarks-${new Date().toISOString().split('T')[0]}.html`);
+}
+
+/**
+ * Trigger browser file download from a blob
+ */
+function triggerDownload(blob: Blob, filename: string): void {
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = filename;
+  document.body.appendChild(link);
+  link.click();
+  document.body.removeChild(link);
+  URL.revokeObjectURL(url);
+}
+
+// ==================
+// Import API
+// ==================
+
+/**
+ * Import GitHub starred repositories
+ * Requires a GitHub personal access token
+ */
+export async function importGitHub(token: string): Promise<ApiResponse<{ success: boolean; imported: number; message: string }>> {
+  return fetchApi<{ success: boolean; imported: number; message: string }>('/import/github', {
+    method: 'POST',
+    body: JSON.stringify({ token }),
+  });
+}
+
+/**
+ * Import Chrome bookmarks from a parsed JSON file
+ * Expects the bookmarks object structure from Chrome's export
+ */
+export async function importChrome(bookmarks: unknown): Promise<ApiResponse<{ success: boolean; imported: number; message: string }>> {
+  return fetchApi<{ success: boolean; imported: number; message: string }>('/import/chrome', {
+    method: 'POST',
+    body: JSON.stringify(bookmarks),
+  });
+}
+
+/**
+ * Import Bluesky posts (bookmarks)
+ * Requires a Bluesky handle and app password
+ */
+export async function importBluesky(handle: string, appPassword: string): Promise<ApiResponse<{ success: boolean; imported: number; message: string }>> {
+  return fetchApi<{ success: boolean; imported: number; message: string }>('/import/bluesky', {
+    method: 'POST',
+    body: JSON.stringify({ handle, appPassword }),
+  });
+}
+
+/**
+ * Check GitHub API rate limit status
+ */
+export async function getRateLimitStatus(token: string): Promise<ApiResponse<{ limit: number; remaining: number; reset: number }>> {
+  return fetchApi<{ limit: number; remaining: number; reset: number }>(`/import/rate-limit?token=${encodeURIComponent(token)}`);
+}
