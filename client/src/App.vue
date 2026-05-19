@@ -78,7 +78,7 @@ function handleRetry() {
 }
 
 // Export functions
-import { exportJson, exportHtml, importGitHub, importChrome } from './api';
+import { exportJson, exportHtml, importGitHub, importChrome, importBluesky, startYouTubeOAuth, importYouTube } from './api';
 
 async function handleExportJson() {
   console.log('[App] Exporting JSON...');
@@ -102,16 +102,22 @@ async function handleExportHtml() {
 
 // Import state
 const showImportModal = ref(false);
-const importType = ref<'github' | 'chrome' | null>(null);
+const importType = ref<'github' | 'chrome' | 'bluesky' | 'youtube' | null>(null);
 const githubToken = ref('');
 const chromeFile = ref<File | null>(null);
+const blueskyHandle = ref('');
+const blueskyAppPassword = ref('');
+const youtubeRefreshToken = ref('');
 const isImporting = ref(false);
 
-function openImportModal(type: 'github' | 'chrome') {
+function openImportModal(type: 'github' | 'chrome' | 'bluesky' | 'youtube') {
   importType.value = type;
   showImportModal.value = true;
   githubToken.value = '';
   chromeFile.value = null;
+  blueskyHandle.value = '';
+  blueskyAppPassword.value = '';
+  youtubeRefreshToken.value = '';
 }
 
 function closeImportModal() {
@@ -119,12 +125,25 @@ function closeImportModal() {
   importType.value = null;
   githubToken.value = '';
   chromeFile.value = null;
+  blueskyHandle.value = '';
+  blueskyAppPassword.value = '';
+  youtubeRefreshToken.value = '';
 }
 
 function handleChromeFileSelect(event: Event) {
   const target = event.target as HTMLInputElement;
   if (target.files && target.files[0]) {
     chromeFile.value = target.files[0];
+  }
+}
+
+async function handleYouTubeOAuth() {
+  console.log('[App] Starting YouTube OAuth...');
+  const result = await startYouTubeOAuth();
+  if (result.data?.authUrl) {
+    window.location.href = result.data.authUrl;
+  } else if (result.error) {
+    console.error('[App] YouTube OAuth failed:', result.error);
   }
 }
 
@@ -159,6 +178,34 @@ async function handleImport() {
         console.error('[App] Chrome import failed:', result.error);
       } else if (result.data) {
         console.log('[App] Chrome import completed:', result.data);
+      }
+      // Refresh items after import
+      await fetchItems();
+    } else if (importType.value === 'bluesky') {
+      if (!blueskyHandle.value.trim() || !blueskyAppPassword.value.trim()) {
+        console.error('[App] Bluesky handle and app password required');
+        return;
+      }
+      console.log('[App] Importing Bluesky follows...');
+      const result = await importBluesky(blueskyHandle.value, blueskyAppPassword.value);
+      if (result.error) {
+        console.error('[App] Bluesky import failed:', result.error);
+      } else if (result.data) {
+        console.log('[App] Bluesky import completed:', result.data);
+      }
+      // Refresh items after import
+      await fetchItems();
+    } else if (importType.value === 'youtube') {
+      if (!youtubeRefreshToken.value.trim()) {
+        console.error('[App] YouTube refresh token required');
+        return;
+      }
+      console.log('[App] Importing YouTube subscriptions...');
+      const result = await importYouTube(youtubeRefreshToken.value);
+      if (result.error) {
+        console.error('[App] YouTube import failed:', result.error);
+      } else if (result.data) {
+        console.log('[App] YouTube import completed:', result.data);
       }
       // Refresh items after import
       await fetchItems();
@@ -240,6 +287,18 @@ async function handleImport() {
               </svg>
               Import Chrome
             </button>
+            <button class="import-btn" @click="openImportModal('bluesky')" title="Import Bluesky Follows">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor">
+                <path d="M12 2C6.477 2 2 6.477 2 12c0 4.991 3.657 9.128 8.438 9.879V14.89h-2.54V12h2.54V9.797c0-2.506 1.492-3.89 3.777-3.89 1.094 0 2.238.195 2.238.195v2.46h-1.26c-1.243 0-1.63.771-1.63 1.562V12h2.773l-.443 2.89h-2.33v6.989C18.343 21.129 22 16.99 22 12c0-5.523-4.477-10-10-10z"/>
+              </svg>
+              Import Bluesky
+            </button>
+            <button class="import-btn" @click="openImportModal('youtube')" title="Import YouTube Subscriptions">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor">
+                <path d="M23.498 6.186a3.016 3.016 0 0 0-2.122-2.136C19.505 3.545 12 3.545 12 3.545s-7.505 0-9.377.505A3.017 3.017 0 0 0 .502 6.186C0 8.07 0 12 0 12s0 3.93.502 5.814a3.016 3.016 0 0 0 2.122 2.136c1.871.505 9.376.505 9.376.505s7.505 0 9.377-.505a3.015 3.015 0 0 0 2.122-2.136C24 15.93 24 12 24 12s0-3.93-.502-5.814zM9.545 15.568V8.432L15.818 12l-6.273 3.568z"/>
+              </svg>
+              Import YouTube
+            </button>
           </div>
 
           <!-- Export buttons -->
@@ -289,7 +348,7 @@ async function handleImport() {
       <div v-if="showImportModal" class="modal-overlay" @click.self="closeImportModal">
         <div class="modal-content">
           <div class="modal-header">
-            <h2>{{ importType === 'github' ? 'Import GitHub Stars' : 'Import Chrome Bookmarks' }}</h2>
+            <h2>{{ importType === 'github' ? 'Import GitHub Stars' : importType === 'chrome' ? 'Import Chrome Bookmarks' : importType === 'bluesky' ? 'Import Bluesky Follows' : 'Import YouTube Subscriptions' }}</h2>
             <button class="modal-close" @click="closeImportModal">&times;</button>
           </div>
           
@@ -305,7 +364,7 @@ async function handleImport() {
               <p class="form-hint">Create a token at GitHub Settings → Developer settings → Personal access tokens</p>
             </div>
             
-            <div v-else class="form-group">
+            <div v-else-if="importType === 'chrome'" class="form-group">
               <label for="chrome-file">Chrome Bookmarks JSON File</label>
               <input 
                 id="chrome-file"
@@ -314,6 +373,42 @@ async function handleImport() {
                 @change="handleChromeFileSelect"
               />
               <p class="form-hint">Export bookmarks from Chrome: Bookmarks Manager → Export to JSON</p>
+            </div>
+
+            <div v-else-if="importType === 'bluesky'" class="form-group">
+              <label for="bluesky-handle">Bluesky Handle</label>
+              <input 
+                id="bluesky-handle"
+                v-model="blueskyHandle" 
+                type="text" 
+                placeholder="handle.bsky.social"
+              />
+              <p class="form-hint">Your Bluesky handle (e.g., username.bsky.social)</p>
+            </div>
+            
+            <div v-if="importType === 'bluesky'" class="form-group">
+              <label for="bluesky-password">Bluesky App Password</label>
+              <input 
+                id="bluesky-password"
+                v-model="blueskyAppPassword" 
+                type="password" 
+                placeholder="xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx"
+              />
+              <p class="form-hint">Create an app password at Bluesky Settings → Privacy and security → App passwords</p>
+            </div>
+
+            <div v-if="importType === 'youtube'" class="form-group">
+              <label for="youtube-token">YouTube Refresh Token</label>
+              <input 
+                id="youtube-token"
+                v-model="youtubeRefreshToken" 
+                type="password" 
+                placeholder="Paste refresh token from OAuth flow"
+              />
+              <p class="form-hint">Click "Connect YouTube" to start OAuth, then paste the refresh token here.</p>
+              <button class="btn-secondary" style="margin-top: 8px;" @click="handleYouTubeOAuth">
+                Connect YouTube (OAuth)
+              </button>
             </div>
           </div>
           

@@ -1,8 +1,14 @@
 import { Router } from 'express';
 import { importStars, getRateLimitStatus } from '../connectors/github.js';
 import { importBookmarks, parseBookmarksFile } from '../connectors/chrome.js';
+import { importBluesky } from '../connectors/bluesky.js';
+import { getAuthUrl, exchangeCode, importSubscriptions, getQuotaStatus } from '../connectors/youtube.js';
+import crypto from 'crypto';
 
 const router = Router();
+
+// Store for pending OAuth states (in production, use session/Redis)
+const pendingOAuth = new Map<string, { timestamp: number }>();
 
 // POST /api/import/github - Import GitHub stars
 router.post('/github', async (req, res) => {
@@ -64,6 +70,126 @@ router.post('/chrome', async (req, res) => {
   } catch (error) {
     console.error('Chrome import error:', error);
     res.status(500).json({ error: 'Failed to import Chrome bookmarks' });
+  }
+});
+
+// POST /api/import/bluesky - Import Bluesky follows
+router.post('/bluesky', async (req, res) => {
+  try {
+    const { handle, appPassword } = req.body;
+    
+    if (!handle || !appPassword) {
+      return res.status(400).json({ error: 'Bluesky handle and app password required' });
+    }
+    
+    console.log(`Starting Bluesky follows import for ${handle}...`);
+    const imported = await importBluesky(handle, appPassword);
+    
+    res.json({
+      success: true,
+      imported,
+      message: `Imported ${imported} Bluesky follows`,
+    });
+  } catch (error) {
+    console.error('Bluesky import error:', error);
+    res.status(500).json({ error: 'Failed to import Bluesky follows' });
+  }
+});
+
+// GET /api/import/youtube/start - Initiate OAuth
+router.get('/youtube/start', (req, res) => {
+  const state = crypto.randomUUID();
+  pendingOAuth.set(state, { timestamp: Date.now() });
+  
+  // Clean up old states (older than 10 minutes)
+  const tenMinutesAgo = Date.now() - 600000;
+  for (const [key, value] of pendingOAuth) {
+    if (value.timestamp < tenMinutesAgo) {
+      pendingOAuth.delete(key);
+    }
+  }
+  
+  try {
+    const authUrl = getAuthUrl(state);
+    res.json({ authUrl });
+  } catch (error) {
+    console.error('YouTube OAuth start error:', error);
+    res.status(500).json({ error: 'Failed to generate YouTube auth URL' });
+  }
+});
+
+// GET /api/import/youtube/callback - Handle OAuth redirect
+router.get('/youtube/callback', async (req, res) => {
+  const { code, state, error: oauthError } = req.query;
+  
+  if (oauthError) {
+    console.error('YouTube OAuth error:', oauthError);
+    return res.redirect(`/?error=youtube_auth_failed&details=${oauthError}`);
+  }
+  
+  if (!code || !state) {
+    return res.redirect('/?error=youtube_missing_params');
+  }
+  
+  // Verify state exists
+  if (!pendingOAuth.has(state as string)) {
+    return res.redirect('/?error=youtube_invalid_state');
+  }
+  
+  pendingOAuth.delete(state as string);
+  
+  try {
+    const tokens = await exchangeCode(code as string);
+    
+    // Store tokens (in production, associate with user)
+    // For now, encode tokens in redirect URL (insecure for production)
+    const tokenData = Buffer.from(JSON.stringify(tokens)).toString('base64');
+    
+    console.log('YouTube OAuth successful');
+    res.redirect(`/?youtube=connected&tokens=${tokenData}`);
+  } catch (error) {
+    console.error('YouTube OAuth error:', error);
+    res.redirect('/?error=youtube_oauth_failed');
+  }
+});
+
+// POST /api/import/youtube/import - Import subscriptions
+router.post('/youtube/import', async (req, res) => {
+  try {
+    const { refreshToken } = req.body;
+    
+    if (!refreshToken) {
+      return res.status(400).json({ error: 'Refresh token required' });
+    }
+    
+    console.log('Starting YouTube subscriptions import...');
+    const imported = await importSubscriptions(refreshToken);
+    
+    res.json({
+      success: true,
+      imported,
+      message: `Imported ${imported} YouTube subscriptions`,
+    });
+  } catch (error) {
+    console.error('YouTube import error:', error);
+    res.status(500).json({ error: 'Failed to import YouTube subscriptions' });
+  }
+});
+
+// GET /api/import/youtube/status - Check quota status
+router.get('/youtube/status', async (req, res) => {
+  try {
+    const refreshToken = req.query.refreshToken as string;
+    
+    if (!refreshToken) {
+      return res.status(400).json({ error: 'Refresh token required' });
+    }
+    
+    const status = await getQuotaStatus(refreshToken);
+    res.json(status);
+  } catch (error) {
+    console.error('YouTube status check error:', error);
+    res.status(500).json({ error: 'Failed to check YouTube quota status' });
   }
 });
 

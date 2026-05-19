@@ -60,7 +60,7 @@ async function createSession(handle: string, appPassword: string): Promise<AtPro
     throw new Error(`Failed to create AT Protocol session: ${response.status} ${error}`);
   }
 
-  return response.json();
+  return response.json() as Promise<AtProtoSession>;
 }
 
 async function getFollows(accessToken: string, did: string, cursor?: string): Promise<{ follows: BlueskyFollow[]; cursor?: string }> {
@@ -86,7 +86,7 @@ async function getFollows(accessToken: string, did: string, cursor?: string): Pr
     throw new Error(`Failed to get follows: ${response.status} ${error}`);
   }
 
-  const data: GetFollowsResponse = await response.json();
+  const data = await response.json() as GetFollowsResponse;
 
   return {
     follows: data.follows.map((follow) => ({

@@ -210,3 +210,27 @@ export async function importBluesky(handle: string, appPassword: string): Promis
 export async function getRateLimitStatus(token: string): Promise<ApiResponse<{ limit: number; remaining: number; reset: number }>> {
   return fetchApi<{ limit: number; remaining: number; reset: number }>(`/import/rate-limit?token=${encodeURIComponent(token)}`);
 }
+
+/**
+ * Get YouTube OAuth authorization URL
+ */
+export async function startYouTubeOAuth(): Promise<ApiResponse<{ authUrl: string }>> {
+  return fetchApi<{ authUrl: string }>('/import/youtube/start');
+}
+
+/**
+ * Import YouTube subscriptions using stored refresh token
+ */
+export async function importYouTube(refreshToken: string): Promise<ApiResponse<{ success: boolean; imported: number; message: string }>> {
+  return fetchApi<{ success: boolean; imported: number; message: string }>('/import/youtube/import', {
+    method: 'POST',
+    body: JSON.stringify({ refreshToken }),
+  });
+}
+
+/**
+ * Check YouTube API quota status
+ */
+export async function getYouTubeQuotaStatus(refreshToken: string): Promise<ApiResponse<{ allowed: boolean; reason?: string; message?: string }>> {
+  return fetchApi<{ allowed: boolean; reason?: string; message?: string }>(`/import/youtube/status?refreshToken=${encodeURIComponent(refreshToken)}`);
+}
