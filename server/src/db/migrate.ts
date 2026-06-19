@@ -31,7 +31,7 @@ async function migrate() {
       SELECT table_name
       FROM information_schema.tables
       WHERE table_schema = 'public'
-      AND table_name IN ('items', 'categories')
+      AND table_name IN ('items', 'categories', 'facets', 'entities')
     `);
 
     console.log('Tables created:', result.rows.map(r => r.table_name).join(', '));
