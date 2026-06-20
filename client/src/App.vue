@@ -4,6 +4,7 @@ import CategorySidebar from './components/CategorySidebar.vue';
 import ItemList from './components/ItemList.vue';
 import { useItems } from './composables/useItems';
 import type { Item } from './types';
+import { parseChromeHtml, looksLikeChromeHtml } from './utils/chromeHtml';
 
 const {
   items,
@@ -190,7 +191,11 @@ async function handleImport() {
       }
       console.log('[App] Importing Chrome bookmarks...');
       const text = await chromeFile.value.text();
-      const bookmarks = JSON.parse(text);
+      // Native Chrome export is HTML (Netscape format); some extensions export
+      // as JSON. Sniff and route accordingly.
+      const bookmarks = (await looksLikeChromeHtml(chromeFile.value))
+        ? parseChromeHtml(text)
+        : JSON.parse(text);
       const result = await importChrome(bookmarks);
       if (result.error) {
         console.error('[App] Chrome import failed:', result.error);
@@ -409,14 +414,14 @@ async function handleImport() {
             </div>
             
             <div v-else-if="importType === 'chrome'" class="form-group">
-              <label for="chrome-file">Chrome Bookmarks JSON File</label>
-              <input 
+              <label for="chrome-file">Chrome Bookmarks File</label>
+              <input
                 id="chrome-file"
-                type="file" 
-                accept=".json"
+                type="file"
+                accept=".json,.html"
                 @change="handleChromeFileSelect"
               />
-              <p class="form-hint">Export bookmarks from Chrome: Bookmarks Manager → Export to JSON</p>
+              <p class="form-hint">In Chrome: <code>chrome://bookmarks</code> → ⋮ → <em>Export bookmarks</em> → drop the <code>.html</code> here. JSON exports from extensions also work.</p>
             </div>
 
             <div v-else-if="importType === 'bluesky'" class="form-group">
