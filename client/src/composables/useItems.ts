@@ -1,6 +1,6 @@
 import { ref, computed } from 'vue';
 import type { Ref } from 'vue';
-import type { Item, Category, UpdateItemInput } from '../types';
+import type { Item, Category } from '../types';
 import * as api from '../api';
 
 // Toast notification state
@@ -17,7 +17,7 @@ function showToast(message: string, type: 'success' | 'error' = 'success') {
   }
   toastMessage.value = message;
   toastType.value = type;
-  
+
   toastTimeout.value = setTimeout(() => {
     toastMessage.value = null;
   }, 3000);
@@ -32,50 +32,11 @@ export function useItems() {
   const categories = ref<Category[]>([]);
   const loading = ref(false);
   const error = ref<string | null>(null);
-  
-  // Track previous state for rollback
-  const previousItemsState = ref<Map<string, Item>>(new Map());
-
-  // Computed: items grouped by category
-  const itemsByCategory = computed(() => {
-    const grouped: Record<string, Item[]> = { uncategorized: [] };
-    
-    for (const category of categories.value) {
-      grouped[category.id] = [];
-    }
-    
-    for (const item of items.value) {
-      if (item.category_id) {
-        if (!grouped[item.category_id]) {
-          grouped[item.category_id] = [];
-        }
-        grouped[item.category_id].push(item);
-      } else {
-        grouped.uncategorized.push(item);
-      }
-    }
-    
-    return grouped;
-  });
 
   // Computed: uncategorized items
   const uncategorizedItems = computed(() => {
     return items.value.filter(item => !item.category_id);
   });
-
-  // Save current items state for rollback
-  function saveItemsState() {
-    previousItemsState.value.clear();
-    for (const item of items.value) {
-      previousItemsState.value.set(item.id, { ...item });
-    }
-  }
-
-  // Restore items from previous state (rollback)
-  function rollbackItemsState() {
-    items.value = Array.from(previousItemsState.value.values());
-    previousItemsState.value.clear();
-  }
 
   /**
    * Load items from API
@@ -83,20 +44,20 @@ export function useItems() {
   async function fetchItems(params?: { categoryId?: string; sourceType?: import('../types').SourceType }) {
     loading.value = true;
     error.value = null;
-    
+
     const apiParams: import('../types').ListParams = {};
     if (params?.categoryId) apiParams.categoryId = params.categoryId;
     if (params?.sourceType) apiParams.sourceType = params.sourceType;
-    
+
     const result = await api.getItems(apiParams);
-    
+
     if (result.error) {
       error.value = result.error;
       console.error('[useItems] Failed to fetch items:', result.error);
     } else if (result.data) {
       items.value = result.data;
     }
-    
+
     loading.value = false;
   }
 
@@ -105,7 +66,7 @@ export function useItems() {
    */
   async function fetchCategories() {
     const result = await api.getCategories();
-    
+
     if (result.error) {
       console.error('[useItems] Failed to fetch categories:', result.error);
     } else if (result.data) {
@@ -115,49 +76,36 @@ export function useItems() {
 
   /**
    * Update item with optimistic update
-   * Rolls back on API failure
+   * Rolls back the single changed item on API failure
    */
   async function updateItemCategory(itemId: string, newCategoryId: string | null): Promise<boolean> {
-    // Save current state for potential rollback
-    saveItemsState();
-    
-    // Optimistically update local state
+    // Optimistically update local state, remember the previous item for rollback
     const itemIndex = items.value.findIndex(i => i.id === itemId);
-    if (itemIndex !== -1) {
-      items.value[itemIndex] = {
-        ...items.value[itemIndex],
-        category_id: newCategoryId || undefined,
-        updated_at: new Date()
-      };
-    }
-    
-    console.log(`[useItems] Optimistically updated item ${itemId} to category ${newCategoryId || 'uncategorized'}`);
-    
-    // Call API
-    const input: UpdateItemInput = {
-      categoryId: newCategoryId
+    if (itemIndex === -1) return false;
+    const previousItem = items.value[itemIndex];
+    items.value[itemIndex] = {
+      ...previousItem,
+      category_id: newCategoryId || undefined,
+      updated_at: new Date(),
     };
-    
-    const result = await api.updateItem(itemId, input);
-    
+
+    const result = await api.updateItem(itemId, { categoryId: newCategoryId });
+
     if (result.error) {
-      // Rollback on failure
-      rollbackItemsState();
+      // ponytail: revert only the item we changed, not the full list
+      items.value[itemIndex] = previousItem;
       console.error(`[useItems] Failed to update item ${itemId}:`, result.error);
       showToast(`Failed to move item: ${result.error}`, 'error');
       return false;
     }
-    
-    // Success
+
     if (result.data) {
       items.value[itemIndex] = result.data;
     }
-    
-    const categoryName = newCategoryId 
+
+    const categoryName = newCategoryId
       ? categories.value.find(c => c.id === newCategoryId)?.name || 'category'
       : 'Uncategorized';
-      
-    console.log(`[useItems] Successfully moved item to ${categoryName}`);
     showToast(`Moved to ${categoryName}`, 'success');
     return true;
   }
@@ -171,13 +119,13 @@ export function useItems() {
     sourceItems: Ref<Item[]>
   ) {
     if (event.oldIndex === undefined || event.newIndex === undefined) return;
-    
+
     const movedItem = sourceItems.value[event.oldIndex];
     if (!movedItem) return;
-    
+
     // If dropped in same position, do nothing
     if (event.oldIndex === event.newIndex && movedItem.category_id === targetCategoryId) return;
-    
+
     // Update category
     updateItemCategory(movedItem.id, targetCategoryId);
   }
@@ -190,11 +138,10 @@ export function useItems() {
     error,
     toastMessage,
     toastType,
-    
+
     // Computed
-    itemsByCategory,
     uncategorizedItems,
-    
+
     // Methods
     fetchItems,
     fetchCategories,
@@ -203,5 +150,3 @@ export function useItems() {
     showToast,
   };
 }
-
-export type { };
