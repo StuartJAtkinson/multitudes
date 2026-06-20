@@ -8,7 +8,8 @@
     "dev": "tsx watch server/src/index.ts",
     "build": "tsc",
     "start": "node dist/server/index.js",
-    "db:migrate": "tsx server/src/db/migrate.ts"
+    "db:migrate": "tsx server/src/db/migrate.ts",
+    "db:backfill": "tsx server/src/db/backfill.ts"
   },
   "dependencies": {
     "cors": "^2.8.5",
