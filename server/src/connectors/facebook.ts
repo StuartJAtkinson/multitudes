@@ -356,7 +356,7 @@ export async function importFacebookExport(
       const groupsFile = path.join(exportPath, 'groups.json');
       
       try {
-        if (await fileExists(likedPagesFile)) {
+        if (fs.existsSync(likedPagesFile)) {
           const content = await fs.promises.readFile(likedPagesFile, 'utf-8');
           const data = JSON.parse(content);
           const pageArray = Array.isArray(data) ? data : (data.liked_pages || data.pages || []);
@@ -397,7 +397,7 @@ export async function importFacebookExport(
       }
 
       try {
-        if (await fileExists(groupsFile)) {
+        if (fs.existsSync(groupsFile)) {
           const content = await fs.promises.readFile(groupsFile, 'utf-8');
           const data = JSON.parse(content);
           const groupArray = Array.isArray(data) ? data : (data.groups || []);
@@ -526,16 +526,4 @@ export async function importFacebookExport(
     groupsImported,
     method: 'export',
   };
-}
-
-/**
- * Helper to check if file exists
- */
-async function fileExists(filePath: string): Promise<boolean> {
-  try {
-    await fs.promises.access(filePath);
-    return true;
-  } catch {
-    return false;
-  }
 }

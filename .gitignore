@@ -29,3 +29,7 @@ vendor/
 coverage/
 .cache/
 tmp/
+
+# ── GSD migration cruft (local only) ──
+.gsd.backup/
+.gsd.migrating/

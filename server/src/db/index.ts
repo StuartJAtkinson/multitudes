@@ -25,9 +25,3 @@ export async function query<T = pg.QueryResult>(text: string, params?: unknown[]
   console.log('Executed query', { text: text.substring(0, 50), duration, rows: result.rowCount });
   return result as T;
 }
-
-export async function getClient(): Promise<pg.PoolClient> {
-  return pool.connect();
-}
-
-export default pool;
