@@ -119,3 +119,33 @@ CREATE TRIGGER update_entities_updated_at
   BEFORE UPDATE ON entities
   FOR EACH ROW
   EXECUTE FUNCTION update_updated_at_column();
+
+-- Live snapshot view for the suggest endpoint: every entity not yet bound to
+-- a facet, plus a count of items per entity and the most-common URL host.
+CREATE OR REPLACE VIEW v_unassigned_entities AS
+SELECT
+  e.id,
+  e.name,
+  e.kind,
+  e.decided,
+  e.metadata,
+  COALESCE(SUM(i.metadata->>'host_count')::int, 0) AS item_count,
+  -- Cheap "what domain is this thing on" signal: most-common host across items.
+  (
+    SELECT host
+    FROM (
+      SELECT
+        -- ponytail: inline urlparse; saves adding a dep just to read host
+        split_part(regexp_replace(url, '^https?://(www\.)?', ''), '/', 1) AS host,
+        COUNT(*) AS c
+      FROM items
+      WHERE entity_id = e.id
+      GROUP BY host
+      ORDER BY c DESC
+      LIMIT 1
+    ) h
+  ) AS primary_host
+FROM entities e
+LEFT JOIN items i ON i.entity_id = e.id
+WHERE e.facet_id IS NULL
+GROUP BY e.id;

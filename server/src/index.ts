@@ -8,6 +8,7 @@ import itemsRouter from './routes/items.js';
 import categoriesRouter from './routes/categories.js';
 import importRouter from './routes/import.js';
 import exportRouter from './routes/export.js';
+import facetsRouter from './routes/facets.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 dotenv.config({ path: path.resolve(process.cwd(), '.env') });
@@ -30,6 +31,7 @@ app.use('/api/items', itemsRouter);
 app.use('/api/categories', categoriesRouter);
 app.use('/api/import', importRouter);
 app.use('/api/export', exportRouter);
+app.use('/api/facets', facetsRouter);
 
 // Health check
 app.get('/api/health', (req, res) => {
