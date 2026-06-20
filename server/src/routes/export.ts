@@ -23,13 +23,13 @@ interface Item {
 // GET /api/export/json - Export all items as JSON
 router.get('/json', async (req, res) => {
   try {
-    const result = await query(`
+    const result = await query<Item & { category_path?: string; category_name?: string }>(`
       SELECT i.*, c.path as category_path, c.name as category_name
       FROM items i
       LEFT JOIN categories c ON i.category_id = c.id
       ORDER BY i.created_at DESC
     `);
-    
+
     const items = result.rows.map((row: Item & { category_path?: string; category_name?: string }) => ({
       id: row.id,
       title: row.title,
@@ -59,7 +59,7 @@ router.get('/json', async (req, res) => {
 router.get('/html', async (req, res) => {
   try {
     // Fetch all items with their categories
-    const itemsResult = await query(`
+    const itemsResult = await query<Item & { category_path?: string; category_name?: string }>(`
       SELECT i.*, c.path as category_path, c.name as category_name
       FROM items i
       LEFT JOIN categories c ON i.category_id = c.id

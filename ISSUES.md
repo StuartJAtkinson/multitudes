@@ -1,7 +1,8 @@
 # Issues — multitudes (data-reclaimer)
 
 ## Open
-- [ ] **Verify Multitudes identity-layer migration** — added `facets` + `entities` tables and `items.entity_id` to `schema.sql`; not yet run (Postgres on :5434 was down). Run `npm run db:migrate` once the DB container is up. *(found 2026-06-19)*
+- [ ] **Verify Multitudes identity-layer migration** — added `facets` + `entities` tables, `items.entity_id`, and `v_unassigned_entities` view to `schema.sql`; not yet run (Postgres on :5434 was down at last commit). Run `npm run db:migrate` once the DB container is up. *(found 2026-06-19)*
+- [ ] **Backfill items → entities** — `npm run db:backfill` will populate `entities` from existing `items` (per-source URL→name heuristic + title for chrome), then set `items.entity_id`. Untested: DB still down. Cross-source dedup (same band on github+youtube+bandcamp collapsing to one entity) is intentionally left to the LLM suggest pass. *(found 2026-06-19)*
 
 ## Resolved
 - [x] **Uncommitted `.gsd.migrating/` deletions** — committed the ~160 deletions; gitignored `.gsd.backup/` and `.gsd.migrating/` so GSD cruft stays local. *(resolved 2026-06-19)*

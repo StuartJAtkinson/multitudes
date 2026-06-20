@@ -18,10 +18,13 @@ pool.on('error', (err) => {
   console.error('Unexpected database error:', err);
 });
 
-export async function query<T = pg.QueryResult>(text: string, params?: unknown[]): Promise<T> {
+export async function query<T extends pg.QueryResultRow = pg.QueryResultRow>(
+  text: string,
+  params?: unknown[]
+): Promise<pg.QueryResult<T>> {
   const start = Date.now();
-  const result = await pool.query(text, params);
+  const result = await pool.query<T>(text, params);
   const duration = Date.now() - start;
   console.log('Executed query', { text: text.substring(0, 50), duration, rows: result.rowCount });
-  return result as T;
+  return result;
 }
