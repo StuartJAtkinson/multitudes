@@ -14,6 +14,12 @@ const router = Router();
 // Store for pending OAuth states (in production, use session/Redis)
 const pendingOAuth = new Map<string, { timestamp: number }>();
 
+// Where the SPA is served from in dev. The OAuth callback lives on the API
+// (:3001) — after we exchange the code, redirect back to the SPA so the
+// browser can render the success state instead of getting "Cannot GET /"
+// from Express (which has no fallback for /).
+const UI_ORIGIN = process.env.UI_ORIGIN || 'http://localhost:5173';
+
 // POST /api/import/github - Import GitHub stars
 router.post('/github', async (req, res) => {
   try {
@@ -128,11 +134,11 @@ router.get('/youtube/callback', async (req, res) => {
   
   if (oauthError) {
     console.error('YouTube OAuth error:', oauthError);
-    return res.redirect(`/?error=youtube_auth_failed&details=${oauthError}`);
+    return res.redirect(`${UI_ORIGIN}/?error=youtube_auth_failed&details=${oauthError}`);
   }
-  
+
   if (!code || !state) {
-    return res.redirect('/?error=youtube_missing_params');
+    return res.redirect(`${UI_ORIGIN}/?error=youtube_missing_params`);
   }
   
   // Verify state exists
@@ -150,10 +156,10 @@ router.get('/youtube/callback', async (req, res) => {
     const tokenData = Buffer.from(JSON.stringify(tokens)).toString('base64');
     
     console.log('YouTube OAuth successful');
-    res.redirect(`/?youtube=connected&tokens=${tokenData}`);
+    res.redirect(`${UI_ORIGIN}/?youtube=connected&tokens=${tokenData}`);
   } catch (error) {
     console.error('YouTube OAuth error:', error);
-    res.redirect('/?error=youtube_oauth_failed');
+    res.redirect(`${UI_ORIGIN}/?error=youtube_oauth_failed`);
   }
 });
 
@@ -232,11 +238,11 @@ router.get('/facebook/callback', async (req, res) => {
   
   if (oauthError) {
     console.error('Facebook OAuth error:', oauthError);
-    return res.redirect(`/?error=facebook_auth_failed&details=${oauthError}`);
+    return res.redirect(`${UI_ORIGIN}/?error=facebook_auth_failed&details=${oauthError}`);
   }
-  
+
   if (!code || !state) {
-    return res.redirect('/?error=facebook_missing_params');
+    return res.redirect(`${UI_ORIGIN}/?error=facebook_missing_params`);
   }
   
   // Verify state exists
@@ -256,17 +262,17 @@ router.get('/facebook/callback', async (req, res) => {
     
     // If successful, redirect with success
     const resultData = Buffer.from(JSON.stringify(result)).toString('base64');
-    res.redirect(`/?facebook=imported&result=${resultData}`);
+    res.redirect(`${UI_ORIGIN}/?facebook=imported&result=${resultData}`);
   } catch (error: any) {
     console.error('Facebook import error:', error.message);
-    
+
     // Check if this is a fallback error (API permissions not granted)
     if (error.message.includes('FALLBACK:')) {
       const fallbackMessage = encodeURIComponent(error.message);
-      return res.redirect(`/?error=facebook_api_blocked&fallback=true&message=${fallbackMessage}`);
+      return res.redirect(`${UI_ORIGIN}/?error=facebook_api_blocked&fallback=true&message=${fallbackMessage}`);
     }
-    
-    res.redirect('/?error=facebook_import_failed');
+
+    res.redirect(`${UI_ORIGIN}/?error=facebook_import_failed`);
   }
 });
 
