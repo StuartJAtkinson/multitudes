@@ -3,9 +3,11 @@ import fs from 'fs';
 import path from 'path';
 
 // Facebook OAuth configuration
-const FACEBOOK_CLIENT_ID = process.env.FACEBOOK_CLIENT_ID;
-const FACEBOOK_CLIENT_SECRET = process.env.FACEBOOK_CLIENT_SECRET;
-const FACEBOOK_REDIRECT_URI = process.env.FACEBOOK_REDIRECT_URI || 'http://localhost:3000/api/import/facebook/callback';
+const FACEBOOK_CLIENT_ID = process.env.FACEBOOK_APP_ID;
+const FACEBOOK_CLIENT_SECRET = process.env.FACEBOOK_APP_SECRET;
+const FACEBOOK_REDIRECT_URI =
+  process.env.FACEBOOK_REDIRECT_URI ||
+  `http://localhost:${process.env.PORT || 3001}/api/import/facebook/callback`;
 
 // Facebook Graph API base URL
 const FB_GRAPH_BASE = 'https://graph.facebook.com/v18.0';

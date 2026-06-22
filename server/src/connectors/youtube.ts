@@ -5,7 +5,8 @@ import { query } from '../db/index.js';
 const oauth2Client = new OAuth2Client(
   process.env.GOOGLE_CLIENT_ID,
   process.env.GOOGLE_CLIENT_SECRET,
-  process.env.GOOGLE_REDIRECT_URI
+  process.env.GOOGLE_REDIRECT_URI ||
+    `http://localhost:${process.env.PORT || 3001}/api/import/youtube/callback`
 );
 
 export interface YouTubeSubscription {

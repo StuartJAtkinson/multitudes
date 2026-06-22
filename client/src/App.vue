@@ -184,6 +184,8 @@ async function handleImport() {
       } else if (result.data) {
         console.log('[App] GitHub import completed:', result.data);
       }
+      // Refresh items so the new stars show up in the list (chrome/bluesky do this too).
+      await fetchItems();
     } else if (importType.value === 'chrome') {
       if (!chromeFile.value) {
         console.error('[App] Chrome bookmarks file required');
