@@ -16,6 +16,7 @@ const {
   fetchItems,
   fetchCategories,
   updateItemCategory,
+  showToast,
 } = useItems();
 
 // UI state
@@ -44,6 +45,9 @@ onMounted(async () => {
     ]);
     console.log('[App] Data loaded successfully');
     console.log(`[App] Loaded ${items.value.length} items and ${categories.value.length} categories`);
+    // After data is ready, pick up any OAuth-return URL params (YouTube/Facebook
+    // bounce the browser back here with tokens/result in the query string).
+    await handleOAuthReturn();
   } catch (err) {
     const message = err instanceof Error ? err.message : 'Failed to initialize';
     console.error('[App] Initialization error:', message);
@@ -52,6 +56,54 @@ onMounted(async () => {
     isInitializing.value = false;
   }
 });
+
+// Handle the post-OAuth return: the server redirects to `${UI_ORIGIN}/?<key>=<val>`
+// after the Google/Meta callback. We auto-import where possible and toast the
+// result, then strip the params so a refresh doesn't re-trigger.
+async function handleOAuthReturn() {
+  const params = new URLSearchParams(window.location.search);
+  if ([...params.keys()].length === 0) return;
+
+  const errorCode = params.get('error');
+  const youtubeFlag = params.get('youtube');
+  const facebookFlag = params.get('facebook');
+
+  try {
+    if (errorCode) {
+      const details = params.get('details') || params.get('message') || '';
+      showToast(`Auth failed: ${errorCode}${details ? ' — ' + details : ''}`, 'error');
+    } else if (youtubeFlag === 'connected' && params.get('tokens')) {
+      // Decode the base64 token blob the server put on the URL and auto-import.
+      const decoded = JSON.parse(atob(params.get('tokens')!));
+      if (decoded.refreshToken) {
+        youtubeRefreshToken.value = decoded.refreshToken;
+        const result = await importYouTube(decoded.refreshToken);
+        if (result.error) {
+          showToast(`YouTube import failed: ${result.error}`, 'error');
+        } else if (result.data) {
+          showToast(`Imported ${result.data.imported} YouTube subscriptions`, 'success');
+          await fetchItems();
+        }
+      } else {
+        showToast('YouTube auth returned no refresh token', 'error');
+      }
+    } else if (facebookFlag === 'imported' && params.get('result')) {
+      // Facebook's callback runs the import server-side; just announce the result.
+      const decoded = JSON.parse(atob(params.get('result')!));
+      showToast(
+        `Imported ${decoded.pagesImported} pages, ${decoded.groupsImported} groups`,
+        'success'
+      );
+      await fetchItems();
+    }
+  } catch (err) {
+    console.error('[App] OAuth return handling failed:', err);
+    showToast('OAuth return handling failed — see console', 'error');
+  } finally {
+    // Strip the query string so reload doesn't re-fire.
+    window.history.replaceState({}, '', window.location.pathname);
+  }
+}
 
 // Handle category selection from sidebar
 function handleCategorySelect(categoryId: string | null) {

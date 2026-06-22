@@ -18,8 +18,8 @@ const createItemSchema = z.object({
 // GET /api/items - List all items
 router.get('/', async (req, res) => {
   try {
-    const { sourceType, categoryId, limit = 100, offset = 0 } = req.query;
-    
+    const { sourceType, categoryId, limit = 10000, offset = 0 } = req.query;
+
     let sql = 'SELECT * FROM items WHERE 1=1';
     const params: unknown[] = [];
     
