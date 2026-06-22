@@ -1,9 +1,10 @@
 # Issues — multitudes (data-reclaimer)
 
 ## Open
-- [ ] **.env tunnel target is stale** — `.env` comment says `ssh -L 5434:localhost:5432 root@bastion-host`, but the homelab Postgres is a docker container on the database container (`db-host:5432`), not on the the hypervisor host. The correct tunnel is `ssh -L 5434:db-host:5432 root@bastion-host`. Localhost:5432 on the host has no listener — ECONNRESET on migrate until the tunnel is retargeted. *(found 2026-06-22)*
+- *(none)*
 
 ## Resolved
+- [x] **Fix stale .env tunnel target** — Postgres moved from the the hypervisor host to a docker container on the database container (`db-host:5432`); `.env` and `server/.env.example` still pointed at `bastion-host`. Switched both to the direct LAN address (DB is reachable from this host, no tunnel needed). Tunnelled-DB fallback documented inline in `.env.example` for off-LAN use. *(resolved 2026-06-22)*
 - [x] **Verify Multitudes identity-layer migration** — Postgres is on the database container (`db-host:5432`); retunneled and ran `npm run db:migrate`. Hit "must be owner" errors on `entities`/`facets`/`v_unassigned_entities` (owned by `postgres` from an earlier manual run); `ALTER TABLE/VIEW ... OWNER TO "user"` for those three objects, then migrate succeeded — `categories, entities, facets, items` all present. Idempotency fix from earlier commit meant the second run was a no-op for triggers/enum. *(resolved 2026-06-22)*
 - [x] **Backfill items → entities** — `npm run db:backfill` ran clean: 1 entity created, 1 item linked. Small dataset (only 1 item in the DB so far), but the per-source URL/name heuristic and the `items.entity_id` write both worked. Cross-source dedup still intentionally left to the LLM suggest pass. *(resolved 2026-06-22)*
 - [x] **Make schema.sql idempotent for re-runnable migrate** — wrapped `source_type` enum in `DO $$ ... EXCEPTION WHEN duplicate_object`, added `DROP TRIGGER IF EXISTS` before each `CREATE TRIGGER`, and moved the `::int` cast inside `SUM` so COALESCE aligns types. `npm run db:migrate` can now be re-run safely once the DB container is back up. *(resolved 2026-06-22)*
