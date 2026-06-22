@@ -3,15 +3,18 @@
 -- Enable UUID extension
 CREATE EXTENSION IF NOT EXISTS "uuid-ossp";
 
--- Source type enum
-CREATE TYPE source_type AS ENUM (
-  'chrome_bookmark',
-  'github_star',
-  'bluesky_follow',
-  'youtube_subscription',
-  'facebook_like',
-  'manual'
-);
+-- Source type enum (idempotent: see entity_kind below for the DO block)
+DO $$ BEGIN
+  CREATE TYPE source_type AS ENUM (
+    'chrome_bookmark',
+    'github_star',
+    'bluesky_follow',
+    'youtube_subscription',
+    'facebook_like',
+    'manual'
+  );
+EXCEPTION WHEN duplicate_object THEN NULL;
+END $$;
 
 -- Categories table
 CREATE TABLE IF NOT EXISTS categories (
@@ -54,11 +57,13 @@ BEGIN
 END;
 $$ language 'plpgsql';
 
+DROP TRIGGER IF EXISTS update_categories_updated_at ON categories;
 CREATE TRIGGER update_categories_updated_at
   BEFORE UPDATE ON categories
   FOR EACH ROW
   EXECUTE FUNCTION update_updated_at_column();
 
+DROP TRIGGER IF EXISTS update_items_updated_at ON items;
 CREATE TRIGGER update_items_updated_at
   BEFORE UPDATE ON items
   FOR EACH ROW
@@ -110,11 +115,13 @@ CREATE INDEX IF NOT EXISTS idx_items_entity_id ON items(entity_id);
 CREATE INDEX IF NOT EXISTS idx_entities_facet_id ON entities(facet_id);
 CREATE INDEX IF NOT EXISTS idx_entities_decided ON entities(decided) WHERE decided;
 
+DROP TRIGGER IF EXISTS update_facets_updated_at ON facets;
 CREATE TRIGGER update_facets_updated_at
   BEFORE UPDATE ON facets
   FOR EACH ROW
   EXECUTE FUNCTION update_updated_at_column();
 
+DROP TRIGGER IF EXISTS update_entities_updated_at ON entities;
 CREATE TRIGGER update_entities_updated_at
   BEFORE UPDATE ON entities
   FOR EACH ROW
@@ -129,7 +136,7 @@ SELECT
   e.kind,
   e.decided,
   e.metadata,
-  COALESCE(SUM(i.metadata->>'host_count')::int, 0) AS item_count,
+  COALESCE(SUM((i.metadata->>'host_count')::int), 0) AS item_count,
   -- Cheap "what domain is this thing on" signal: most-common host across items.
   (
     SELECT host
