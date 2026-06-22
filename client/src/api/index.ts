@@ -1,6 +1,9 @@
 import type { Item, Category, CreateItemInput, UpdateItemInput, CreateCategoryInput, ListParams, ApiResponse } from '../types';
 
-const API_BASE = '/api';
+// Direct API base — skips Vite's dev proxy. The server has `cors()` enabled,
+// so the browser happily hits http://localhost:3001 from the dev UI at :5173.
+// Override at build time with VITE_API_BASE if you need a different target.
+const API_BASE = (import.meta.env.VITE_API_BASE as string | undefined) ?? 'http://localhost:3001/api';
 
 // Generic fetch wrapper with error handling
 async function fetchApi<T>(endpoint: string, options?: RequestInit): Promise<ApiResponse<T>> {

@@ -45,8 +45,12 @@ app.use((err: Error, req: express.Request, res: express.Response, next: express.
 });
 
 // Start server
-app.listen(PORT, () => {
-  console.log(`Server running on http://localhost:${PORT}`);
+// Bind 127.0.0.1 explicitly: on Windows, `app.listen(PORT)` defaults to the
+// IPv6 wildcard `::` with IPV6_V6ONLY=1, so the Vite proxy on 127.0.0.1 gets
+// ECONNREFUSED. Override with HOST=0.0.0.0 to expose on the LAN.
+const HOST = process.env.HOST || '127.0.0.1';
+app.listen(Number(PORT), HOST, () => {
+  console.log(`Server running on http://${HOST}:${PORT}`);
 });
 
 export default app;
