@@ -79,7 +79,7 @@ function handleRetry() {
 }
 
 // Export functions
-import { exportJson, exportHtml, importGitHub, importChrome, importBluesky, startYouTubeOAuth, importYouTube, startFacebookOAuth, importFacebookExport } from './api';
+import { exportJson, exportHtml, importGitHub, importChrome, importBluesky, startYouTubeOAuth, importYouTube, startFacebookOAuth, importFacebookExport, clearItems } from './api';
 
 async function handleExportJson() {
   console.log('[App] Exporting JSON...');
@@ -98,6 +98,20 @@ async function handleExportHtml() {
     console.log('[App] HTML export completed');
   } catch (err) {
     console.error('[App] HTML export failed:', err);
+  }
+}
+
+async function handleClearItems() {
+  if (!window.confirm('Delete every imported item? Categories, entities, and facets stay. You can re-import to repopulate.')) {
+    return;
+  }
+  console.log('[App] Clearing all items...');
+  const result = await clearItems();
+  if (result.error) {
+    console.error('[App] Clear failed:', result.error);
+  } else if (result.data) {
+    console.log(`[App] Cleared ${result.data.deleted} items`);
+    await fetchItems();
   }
 }
 
@@ -333,8 +347,9 @@ async function handleImport() {
               Import Chrome
             </button>
             <button class="import-btn" @click="openImportModal('bluesky')" title="Import Bluesky Follows">
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor">
-                <path d="M12 2C6.477 2 2 6.477 2 12c0 4.991 3.657 9.128 8.438 9.879V14.89h-2.54V12h2.54V9.797c0-2.506 1.492-3.89 3.777-3.89 1.094 0 2.238.195 2.238.195v2.46h-1.26c-1.243 0-1.63.771-1.63 1.562V12h2.773l-.443 2.89h-2.33v6.989C18.343 21.129 22 16.99 22 12c0-5.523-4.477-10-10-10z"/>
+              <svg width="16" height="16" viewBox="0 0 64 57" fill="currentColor">
+                <path d="M13.873 3.805C21.21 9.332 29.103 20.537 32 26.55v15.882c0-.338-.13.044-.41.867-1.512 4.456-7.418 21.847-20.923 7.944-7.111-7.32-3.819-14.64 9.464-17.218-2.585 1.652-5.054 3.927-3.85 7.114 2.146 5.65 11.348 4.822 14.05-1.6 1.097-2.6.074-14.42.074-15.057-.074-1.197-.074-1.197-.074-.337z"/>
+                <path d="M50.127 3.805C42.79 9.332 34.897 20.537 32 26.55v15.882c0-.338.13.044.41.867 1.512 4.456 7.418 21.847 20.923 7.944 7.111-7.32 3.819-14.64-9.464-17.218 2.585 1.652 5.054 3.927 3.85 7.114-2.146 5.65-11.348 4.822-14.05-1.6-1.097-2.6-.074-14.42-.074-15.057.074-1.197.074-1.197.074-.337z"/>
               </svg>
               Import Bluesky
             </button>
@@ -349,6 +364,15 @@ async function handleImport() {
                 <path d="M24 12.073c0-6.627-5.373-12-12-12s-12 5.373-12 12c0 5.99 4.388 10.954 10.125 11.854v-8.385H7.078v-3.47h3.047V9.43c0-3.007 1.792-4.669 4.533-4.669 1.312 0 2.686.235 2.686.235v2.953H15.83c-1.491 0-1.956.925-1.956 1.874v2.25h3.328l-.532 3.47h-2.796v8.385C19.612 23.027 24 18.062 24 12.073z"/>
               </svg>
               Import Facebook
+            </button>
+            <button class="import-btn danger" @click="handleClearItems" title="Delete every imported item">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <polyline points="3 6 5 6 21 6"></polyline>
+                <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"></path>
+                <path d="M10 11v6M14 11v6"></path>
+                <path d="M9 6V4a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v2"></path>
+              </svg>
+              Clear Items
             </button>
           </div>
 
@@ -752,6 +776,18 @@ async function handleImport() {
 .import-btn:hover {
   background: #333;
   border-color: #333;
+}
+
+.import-btn.danger {
+  background: #fff;
+  border-color: #dc2626;
+  color: #dc2626;
+}
+
+.import-btn.danger:hover {
+  background: #dc2626;
+  border-color: #dc2626;
+  color: #fff;
 }
 
 /* Items Error */

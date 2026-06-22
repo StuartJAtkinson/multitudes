@@ -108,6 +108,19 @@ router.delete('/:id', async (req, res) => {
   }
 });
 
+// DELETE /api/items - Clear all items (bulk wipe)
+// ponytail: items.entity_id has ON DELETE SET NULL, so entity rows stay but
+// lose their item links. Re-import + backfill will repopulate cleanly.
+router.delete('/', async (req, res) => {
+  try {
+    const result = await query('DELETE FROM items RETURNING id');
+    res.json({ success: true, deleted: result.rowCount });
+  } catch (error) {
+    console.error('Error clearing items:', error);
+    res.status(500).json({ error: 'Failed to clear items' });
+  }
+});
+
 // PATCH /api/items/:id - Update item (e.g., move to category)
 router.patch('/:id', async (req, res) => {
   try {

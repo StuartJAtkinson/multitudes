@@ -89,6 +89,17 @@ export async function deleteItem(id: string): Promise<ApiResponse<{ success: boo
   });
 }
 
+/**
+ * Clear every item in the database. Server returns the row count deleted.
+ * `items.entity_id` is ON DELETE SET NULL, so entity rows survive but lose
+ * their item links; re-running db:backfill restores them.
+ */
+export async function clearItems(): Promise<ApiResponse<{ success: boolean; deleted: number }>> {
+  return fetchApi<{ success: boolean; deleted: number }>('/items', {
+    method: 'DELETE',
+  });
+}
+
 // ==================
 // Categories API
 // ==================
