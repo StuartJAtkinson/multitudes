@@ -1,0 +1,529 @@
+<script setup lang="ts">
+import { ref, computed, onMounted, watch } from 'vue';
+import { useFacets } from '../composables/useFacets';
+import type { Facet, Entity, UnassignedEntity } from '../types';
+
+const {
+  facets,
+  unassigned,
+  facetEntities,
+  loading,
+  error,
+  suggestions,
+  suggesting,
+  toastMessage,
+  toastType,
+  fetchFacets,
+  fetchUnassigned,
+  fetchFacetEntities,
+  refreshAll,
+  createFacet,
+  renameFacet,
+  deleteFacet,
+  assignOne,
+  unassignOne,
+  renameEntity,
+  suggest,
+  acceptSuggestion,
+  dismissSuggestion,
+  showToast,
+} = useFacets();
+
+// selection: 'unassigned' or a facet id
+const selected = ref<string>('unassigned');
+const showNewFacetForm = ref(false);
+const newFacetName = ref('');
+const newFacetEntityIds = ref<Set<string>>(new Set());
+
+onMounted(refreshAll);
+
+watch(selected, (id) => {
+  if (id !== 'unassigned' && !facetEntities.value[id]) {
+    fetchFacetEntities(id);
+  }
+});
+
+const selectedIsFacet = computed(() => selected.value !== 'unassigned');
+const selectedFacet = computed<Facet | null>(() => {
+  return selected.value === 'unassigned' ? null : facets.value.find(f => f.id === selected.value) ?? null;
+});
+const selectedEntities = computed<Array<Entity | UnassignedEntity>>(() => {
+  if (selected.value === 'unassigned') return unassigned.value;
+  return facetEntities.value[selected.value] ?? [];
+});
+
+// "Assign to" dropdown state per unassigned entity row
+const assignTarget = ref<Record<string, string>>({});
+
+async function handleCreateFacet() {
+  const name = newFacetName.value.trim();
+  if (!name) return;
+  const ids = [...newFacetEntityIds.value];
+  const facet = await createFacet(name, ids);
+  if (facet) {
+    newFacetName.value = '';
+    newFacetEntityIds.value = new Set();
+    showNewFacetForm.value = false;
+    selected.value = facet.id;
+  }
+}
+
+function toggleNewFacetEntity(id: string) {
+  const s = new Set(newFacetEntityIds.value);
+  if (s.has(id)) s.delete(id);
+  else s.add(id);
+  newFacetEntityIds.value = s;
+}
+
+async function handleAssignOne(entityId: string) {
+  const facetId = assignTarget.value[entityId];
+  if (!facetId) {
+    showToast('Pick a facet to assign to first', 'error');
+    return;
+  }
+  await assignOne(facetId, entityId);
+  assignTarget.value = { ...assignTarget.value, [entityId]: '' };
+}
+
+async function handleUnassignOne(entityId: string) {
+  if (!selectedFacet.value) return;
+  await unassignOne(selectedFacet.value.id, entityId);
+}
+
+async function handleRenameEntity(entity: Entity | UnassignedEntity) {
+  const next = window.prompt('Rename entity to:', entity.name);
+  if (!next || next === entity.name) return;
+  await renameEntity(entity.id, next);
+}
+
+async function handleRenameFacet(facet: Facet) {
+  const next = window.prompt('Rename facet to:', facet.name);
+  if (!next || next === facet.name) return;
+  await renameFacet(facet.id, next);
+}
+
+async function handleDeleteFacet(facet: Facet) {
+  if (!window.confirm(`Delete facet "${facet.name}"? Bound entities return to the unassigned pool.`)) return;
+  await deleteFacet(facet.id);
+  selected.value = 'unassigned';
+}
+
+const unassignedPreview = computed(() => unassigned.value.slice(0, 50));
+</script>
+
+<template>
+  <div class="facets-view">
+    <Transition name="toast">
+      <div v-if="toastMessage" class="toast" :class="toastType">{{ toastMessage }}</div>
+    </Transition>
+
+    <aside class="facets-sidebar">
+      <div class="sidebar-header">
+        <h2>Facets</h2>
+        <button class="icon-btn" @click="showNewFacetForm = !showNewFacetForm" title="New facet">+</button>
+      </div>
+
+      <div v-if="showNewFacetForm" class="new-facet-form">
+        <input
+          v-model="newFacetName"
+          placeholder="Facet name (e.g. Personal)"
+          @keyup.enter="handleCreateFacet"
+          autofocus
+        />
+        <div v-if="unassigned.length > 0" class="seed-hint">
+          Seed with entities:
+          <div class="seed-list">
+            <label v-for="e in unassignedPreview" :key="e.id" class="seed-row">
+              <input
+                type="checkbox"
+                :checked="newFacetEntityIds.has(e.id)"
+                @change="toggleNewFacetEntity(e.id)"
+              />
+              <span>{{ e.name }}</span>
+            </label>
+            <p v-if="unassigned.length > unassignedPreview.length" class="seed-overflow">
+              + {{ unassigned.length - unassignedPreview.length }} more — assign those after creating
+            </p>
+          </div>
+        </div>
+        <div class="new-facet-actions">
+          <button class="btn-secondary" @click="showNewFacetForm = false">Cancel</button>
+          <button class="btn-primary" :disabled="!newFacetName.trim()" @click="handleCreateFacet">Create</button>
+        </div>
+      </div>
+
+      <ul class="facet-list">
+        <li
+          v-for="f in facets"
+          :key="f.id"
+          :class="{ selected: selected === f.id }"
+          @click="selected = f.id"
+        >
+          <span class="facet-name">{{ f.name }}</span>
+          <span class="facet-count">{{ (facetEntities[f.id] ?? []).length }}</span>
+          <button class="row-action" @click.stop="handleRenameFacet(f)" title="Rename">✎</button>
+          <button class="row-action danger" @click.stop="handleDeleteFacet(f)" title="Delete">×</button>
+        </li>
+        <li v-if="facets.length === 0" class="empty">No facets yet — create one above</li>
+      </ul>
+
+      <div class="sidebar-divider" />
+
+      <ul class="facet-list">
+        <li
+          :class="{ selected: selected === 'unassigned' }"
+          @click="selected = 'unassigned'"
+        >
+          <span class="facet-name">Unassigned</span>
+          <span class="facet-count">{{ unassigned.length }}</span>
+        </li>
+      </ul>
+
+      <div class="sidebar-actions">
+        <button class="btn-suggest" :disabled="suggesting || unassigned.length === 0" @click="suggest">
+          {{ suggesting ? 'Suggesting…' : '✨ Suggest' }}
+        </button>
+      </div>
+    </aside>
+
+    <main class="facets-main">
+      <header class="main-header">
+        <h1>
+          <template v-if="selectedFacet">{{ selectedFacet.name }}</template>
+          <template v-else>Unassigned</template>
+        </h1>
+        <span class="entity-count">{{ selectedEntities.length }} entities</span>
+      </header>
+
+      <div v-if="suggestions && suggestions.facets.length > 0" class="suggestions-panel">
+        <header class="suggestions-header">
+          <h3>Suggested facets</h3>
+          <span class="suggestions-meta">{{ suggestions.source }} · {{ suggestions.facets.length }} groups</span>
+        </header>
+        <ul class="suggestion-list">
+          <li v-for="(s, i) in suggestions.facets" :key="i" class="suggestion-item">
+            <div class="suggestion-name">{{ s.name }} <span class="suggestion-count">({{ s.entityIds.length }})</span></div>
+            <div v-if="s.rationale" class="suggestion-rationale">{{ s.rationale }}</div>
+            <div class="suggestion-entities">
+              <span v-for="eid in s.entityIds.slice(0, 5)" :key="eid" class="entity-chip">
+                {{ unassigned.find(e => e.id === eid)?.name ?? eid.slice(0, 8) }}
+              </span>
+              <span v-if="s.entityIds.length > 5" class="entity-chip more">+{{ s.entityIds.length - 5 }} more</span>
+            </div>
+            <div class="suggestion-actions">
+              <button class="btn-primary" @click="acceptSuggestion(s)">Accept</button>
+              <button class="btn-secondary" @click="dismissSuggestion(s)">Dismiss</button>
+            </div>
+          </li>
+        </ul>
+      </div>
+
+      <div v-if="loading" class="loading">Loading…</div>
+      <div v-else-if="error" class="error">Failed to load: {{ error }}</div>
+      <div v-else-if="selectedEntities.length === 0" class="empty-panel">
+        <template v-if="selectedIsFacet">No entities in this facet yet.</template>
+        <template v-else>Nothing to cluster — all entities are assigned. 🎉</template>
+      </div>
+      <table v-else class="entity-table">
+        <thead>
+          <tr>
+            <th>Name</th>
+            <th>Kind</th>
+            <th v-if="!selectedIsFacet">Host</th>
+            <th v-if="!selectedIsFacet" style="width: 220px;">Assign to</th>
+            <th style="width: 100px;">Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr v-for="e in selectedEntities" :key="e.id">
+            <td>{{ e.name }}</td>
+            <td><span class="kind-pill" :class="e.kind">{{ e.kind }}</span></td>
+            <td v-if="!selectedIsFacet">{{ (e as UnassignedEntity).primaryHost ?? '—' }}</td>
+            <td v-if="!selectedIsFacet">
+              <select v-model="assignTarget[e.id]" @change="handleAssignOne(e.id)">
+                <option value="">— pick facet —</option>
+                <option v-for="f in facets" :key="f.id" :value="f.id">{{ f.name }}</option>
+              </select>
+            </td>
+            <td class="row-actions">
+              <button class="row-action" @click="handleRenameEntity(e)" title="Rename">✎</button>
+              <button v-if="selectedIsFacet" class="row-action danger" @click="handleUnassignOne(e.id)" title="Unassign">↩</button>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </main>
+  </div>
+</template>
+
+<style scoped>
+.facets-view {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+}
+
+.toast {
+  position: fixed;
+  bottom: 24px;
+  right: 24px;
+  padding: 12px 20px;
+  border-radius: 8px;
+  font-size: 14px;
+  font-weight: 500;
+  z-index: 1000;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+}
+.toast.success { background: #1a1a1a; color: #fff; }
+.toast.error { background: #dc2626; color: #fff; }
+.toast-enter-active, .toast-leave-active { transition: all 0.3s ease; }
+.toast-enter-from, .toast-leave-to { opacity: 0; transform: translateY(20px); }
+
+.facets-sidebar {
+  width: 280px;
+  padding: 16px;
+  background: #f8f9fa;
+  border-right: 1px solid #e9ecef;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  overflow-y: auto;
+}
+
+.sidebar-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+.sidebar-header h2 { margin: 0; font-size: 1.25rem; color: #212529; }
+
+.icon-btn {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  border: 1px solid #ced4da;
+  background: #fff;
+  font-size: 18px;
+  line-height: 1;
+  cursor: pointer;
+}
+.icon-btn:hover { background: #e9ecef; }
+
+.new-facet-form {
+  background: #fff;
+  border: 1px solid #e9ecef;
+  border-radius: 6px;
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.new-facet-form input[type="text"] {
+  width: 100%;
+  padding: 8px;
+  border: 1px solid #ced4da;
+  border-radius: 4px;
+  font-size: 0.875rem;
+  box-sizing: border-box;
+}
+.seed-hint { font-size: 0.75rem; color: #6c757d; }
+.seed-list {
+  max-height: 160px;
+  overflow-y: auto;
+  border: 1px solid #e9ecef;
+  border-radius: 4px;
+  padding: 4px;
+  margin-top: 4px;
+  background: #fafafa;
+}
+.seed-row { display: flex; align-items: center; gap: 6px; padding: 2px 4px; font-size: 0.8125rem; }
+.seed-row span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.seed-overflow { color: #6c757d; font-size: 0.75rem; padding: 4px; margin: 0; }
+.new-facet-actions { display: flex; gap: 6px; justify-content: flex-end; }
+
+.facet-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.facet-list li {
+  padding: 8px 10px;
+  border-radius: 4px;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.875rem;
+}
+.facet-list li:hover { background: #e9ecef; }
+.facet-list li.selected { background: #e9ecef; font-weight: 600; }
+.facet-name { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.facet-count { font-size: 0.75rem; color: #6c757d; }
+.row-action {
+  background: none;
+  border: none;
+  cursor: pointer;
+  color: #6c757d;
+  padding: 2px 4px;
+  font-size: 14px;
+  border-radius: 3px;
+}
+.row-action:hover { background: rgba(0, 0, 0, 0.05); color: #212529; }
+.row-action.danger:hover { background: #dc2626; color: #fff; }
+.empty { color: #6c757d; font-style: italic; padding: 8px; }
+
+.sidebar-divider {
+  height: 1px;
+  background: #e9ecef;
+  margin: 4px 0;
+}
+
+.sidebar-actions { margin-top: auto; padding-top: 12px; }
+.btn-suggest {
+  width: 100%;
+  padding: 10px 12px;
+  background: #1a1a1a;
+  color: #fff;
+  border: none;
+  border-radius: 6px;
+  font-size: 0.875rem;
+  cursor: pointer;
+  transition: background 0.2s;
+}
+.btn-suggest:hover:not(:disabled) { background: #333; }
+.btn-suggest:disabled { background: #adb5bd; cursor: not-allowed; }
+
+.facets-main {
+  flex: 1;
+  padding: 24px 32px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.main-header {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  padding-bottom: 12px;
+  border-bottom: 1px solid #e9ecef;
+}
+.main-header h1 {
+  font-family: 'Georgia', serif;
+  font-size: 1.75rem;
+  font-weight: 400;
+  margin: 0;
+  letter-spacing: -0.01em;
+}
+.entity-count { color: #6c757d; font-size: 0.875rem; }
+
+.suggestions-panel {
+  background: #fff8e1;
+  border: 1px solid #f6e05e;
+  border-radius: 8px;
+  padding: 12px 16px;
+}
+.suggestions-header { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 8px; }
+.suggestions-header h3 { margin: 0; font-size: 1rem; }
+.suggestions-meta { font-size: 0.75rem; color: #975a16; }
+.suggestion-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.suggestion-item {
+  background: #fff;
+  border: 1px solid #e9ecef;
+  border-radius: 6px;
+  padding: 10px 12px;
+}
+.suggestion-name { font-weight: 600; font-size: 0.9375rem; }
+.suggestion-count { font-weight: 400; color: #6c757d; }
+.suggestion-rationale { font-size: 0.75rem; color: #6c757d; margin-top: 2px; }
+.suggestion-entities { margin-top: 6px; display: flex; flex-wrap: wrap; gap: 4px; }
+.entity-chip {
+  font-size: 0.75rem;
+  padding: 2px 8px;
+  background: #e9ecef;
+  border-radius: 12px;
+  color: #495057;
+}
+.entity-chip.more { background: transparent; color: #6c757d; }
+.suggestion-actions { margin-top: 8px; display: flex; gap: 6px; }
+
+.entity-table {
+  width: 100%;
+  border-collapse: collapse;
+  background: #fff;
+  border-radius: 6px;
+  overflow: hidden;
+  border: 1px solid #e9ecef;
+}
+.entity-table th, .entity-table td {
+  text-align: left;
+  padding: 8px 12px;
+  border-bottom: 1px solid #f1f3f5;
+  font-size: 0.875rem;
+}
+.entity-table th {
+  background: #f8f9fa;
+  font-weight: 600;
+  color: #495057;
+  font-size: 0.75rem;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+.entity-table tr:last-child td { border-bottom: none; }
+
+.kind-pill {
+  display: inline-block;
+  padding: 2px 8px;
+  border-radius: 10px;
+  font-size: 0.75rem;
+  background: #e9ecef;
+  color: #495057;
+}
+.kind-pill.person { background: #dbeafe; color: #1e40af; }
+.kind-pill.business { background: #fef3c7; color: #92400e; }
+.kind-pill.product { background: #dcfce7; color: #166534; }
+.kind-pill.media { background: #fce7f3; color: #9d174d; }
+
+.entity-table select {
+  width: 100%;
+  padding: 4px 6px;
+  border: 1px solid #ced4da;
+  border-radius: 4px;
+  font-size: 0.8125rem;
+  background: #fff;
+}
+
+.row-actions { display: flex; gap: 4px; }
+
+.loading, .error, .empty-panel {
+  text-align: center;
+  padding: 48px;
+  color: #6c757d;
+}
+.error { color: #dc2626; }
+
+.btn-primary {
+  padding: 6px 14px;
+  background: #1a1a1a;
+  color: #fff;
+  border: none;
+  border-radius: 4px;
+  font-size: 0.8125rem;
+  cursor: pointer;
+}
+.btn-primary:hover:not(:disabled) { background: #333; }
+.btn-primary:disabled { background: #adb5bd; cursor: not-allowed; }
+.btn-secondary {
+  padding: 6px 14px;
+  background: #fff;
+  border: 1px solid #ced4da;
+  border-radius: 4px;
+  font-size: 0.8125rem;
+  cursor: pointer;
+}
+.btn-secondary:hover { background: #f1f3f5; }
+</style>

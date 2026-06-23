@@ -2,6 +2,7 @@
 import { ref, onMounted, computed } from 'vue';
 import CategorySidebar from './components/CategorySidebar.vue';
 import ItemList from './components/ItemList.vue';
+import FacetsView from './components/FacetsView.vue';
 import { useItems } from './composables/useItems';
 import type { Item } from './types';
 import { parseChromeHtml, looksLikeChromeHtml } from './utils/chromeHtml';
@@ -23,6 +24,10 @@ const {
 const selectedCategoryId = ref<string | null>(null);
 const isInitializing = ref(true);
 const initError = ref<string | null>(null);
+// Top-level view toggle. 'items' = the original data-reclaimer flow (browse +
+// categorize + import). 'facets' = the Multitudes identity flow (create facets,
+// assign entities, run suggest).
+const viewMode = ref<'items' | 'facets'>('facets');
 
 // Filter items by selected category
 const filteredItems = computed(() => {
@@ -357,7 +362,21 @@ async function handleImport() {
     </div>
 
     <!-- Main Application -->
-    <div v-else class="app-layout">
+    <div v-else>
+      <nav class="view-toggle">
+        <button
+          :class="{ active: viewMode === 'items' }"
+          @click="viewMode = 'items'"
+        >Items</button>
+        <button
+          :class="{ active: viewMode === 'facets' }"
+          @click="viewMode = 'facets'"
+        >Facets</button>
+      </nav>
+
+      <FacetsView v-if="viewMode === 'facets'" />
+
+      <div v-else class="app-layout">
       <!-- Sidebar -->
       <CategorySidebar 
         :selected-id="selectedCategoryId"
@@ -468,6 +487,7 @@ async function handleImport() {
           @item-click="handleItemClick"
         />
       </main>
+    </div>
     </div>
 
     <!-- Import Modal -->
@@ -716,6 +736,34 @@ async function handleImport() {
 .app-layout {
   display: flex;
   min-height: 100vh;
+}
+
+/* View toggle (Items | Facets) */
+.view-toggle {
+  display: flex;
+  gap: 0;
+  padding: 12px 40px 0;
+  background: #fafafa;
+  border-bottom: 1px solid #e9ecef;
+}
+.view-toggle button {
+  padding: 10px 20px;
+  background: transparent;
+  border: none;
+  border-bottom: 2px solid transparent;
+  font-size: 0.9375rem;
+  color: #6c757d;
+  cursor: pointer;
+  margin-bottom: -1px;
+  transition: all 0.15s;
+}
+.view-toggle button:hover {
+  color: #1a1a1a;
+}
+.view-toggle button.active {
+  color: #1a1a1a;
+  border-bottom-color: #1a1a1a;
+  font-weight: 600;
 }
 
 /* Main Content */

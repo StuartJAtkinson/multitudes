@@ -267,3 +267,76 @@ export async function importFacebookExport(exportData: unknown): Promise<ApiResp
     body: JSON.stringify(exportData),
   });
 }
+
+// ==================
+// Facets API
+// ==================
+
+export async function getFacets(): Promise<ApiResponse<import('../types').Facet[]>> {
+  return fetchApi<import('../types').Facet[]>('/facets');
+}
+
+export async function getFacet(id: string): Promise<ApiResponse<import('../types').Facet>> {
+  return fetchApi<import('../types').Facet>(`/facets/${id}`);
+}
+
+export async function createFacet(input: import('../types').CreateFacetInput): Promise<ApiResponse<import('../types').Facet>> {
+  return fetchApi<import('../types').Facet>('/facets', {
+    method: 'POST',
+    body: JSON.stringify(input),
+  });
+}
+
+export async function updateFacet(id: string, input: import('../types').UpdateFacetInput): Promise<ApiResponse<import('../types').Facet>> {
+  return fetchApi<import('../types').Facet>(`/facets/${id}`, {
+    method: 'PATCH',
+    body: JSON.stringify(input),
+  });
+}
+
+export async function deleteFacet(id: string): Promise<ApiResponse<{ success: boolean }>> {
+  return fetchApi<{ success: boolean }>(`/facets/${id}`, { method: 'DELETE' });
+}
+
+export async function suggestFacets(): Promise<ApiResponse<import('../types').SuggestResponse>> {
+  return fetchApi<import('../types').SuggestResponse>('/facets/suggest', { method: 'POST' });
+}
+
+export async function assignEntities(facetId: string, entityIds: string[]): Promise<ApiResponse<{ success: boolean; assigned: number }>> {
+  return fetchApi<{ success: boolean; assigned: number }>(`/facets/${facetId}/assign`, {
+    method: 'POST',
+    body: JSON.stringify({ entityIds }),
+  });
+}
+
+export async function unassignEntities(facetId: string, entityIds: string[]): Promise<ApiResponse<{ success: boolean; unassigned: number }>> {
+  return fetchApi<{ success: boolean; unassigned: number }>(`/facets/${facetId}/unassign`, {
+    method: 'POST',
+    body: JSON.stringify({ entityIds }),
+  });
+}
+
+// ==================
+// Entities API
+// ==================
+
+/**
+ * List entities. With `unassigned: true` returns the lighter UnassignedEntity
+ * shape (host + item count, no facet binding). Otherwise the full Entity.
+ */
+export async function listEntities(params: { unassigned?: boolean; facetId?: string; limit?: number; offset?: number } = {}): Promise<ApiResponse<unknown[]>> {
+  const q = new URLSearchParams();
+  if (params.unassigned) q.set('unassigned', 'true');
+  if (params.facetId) q.set('facetId', params.facetId);
+  if (params.limit) q.set('limit', String(params.limit));
+  if (params.offset) q.set('offset', String(params.offset));
+  const qs = q.toString();
+  return fetchApi<unknown[]>(qs ? `/entities?${qs}` : '/entities');
+}
+
+export async function renameEntity(id: string, name: string): Promise<ApiResponse<import('../types').Entity>> {
+  return fetchApi<import('../types').Entity>(`/entities/${id}`, {
+    method: 'PATCH',
+    body: JSON.stringify({ name }),
+  });
+}

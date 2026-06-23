@@ -69,3 +69,73 @@ export interface ListParams {
   limit?: number;
   offset?: number;
 }
+
+// Facet model from backend
+export interface Facet {
+  id: string;
+  name: string;
+  email: string | null;
+  channels: Record<string, 'needed' | 'unnecessary'>;
+  apps: string[];
+  created_at: Date;
+  updated_at: Date;
+}
+
+// Input type for creating a facet
+export interface CreateFacetInput {
+  name: string;
+  email?: string | null;
+  channels?: Record<string, 'needed' | 'unnecessary'>;
+  apps?: string[];
+  entityIds?: string[];
+}
+
+// Patch type for updating a facet (all fields optional)
+export interface UpdateFacetInput {
+  name?: string;
+  email?: string | null;
+  channels?: Record<string, 'needed' | 'unnecessary'>;
+  apps?: string[];
+}
+
+// Entity model from backend
+export interface Entity {
+  id: string;
+  name: string;
+  kind: 'person' | 'business' | 'product' | 'media';
+  facetId: string | null;
+  decided: boolean;
+  metadata: Record<string, unknown>;
+  createdAt: Date;
+  updatedAt: Date;
+}
+
+// Lighter shape returned by the unassigned view (no facetId, has primaryHost/itemCount)
+export interface UnassignedEntity {
+  id: string;
+  name: string;
+  kind: 'person' | 'business' | 'product' | 'media';
+  primaryHost: string | null;
+  itemCount: number;
+  decided: boolean;
+}
+
+// A proposed facet from POST /api/facets/suggest
+export interface ProposedFacet {
+  name: string;
+  entityIds: string[];
+  channels: Record<string, 'needed' | 'unnecessary'>;
+  rationale?: string;
+}
+
+export interface SuggestResponse {
+  facets: ProposedFacet[];
+  unassigned: string[];
+  source: 'llm' | 'heuristic';
+  anchors: Array<{
+    id: string;
+    name: string;
+    email: string | null;
+    channels: Record<string, 'needed' | 'unnecessary'>;
+  }>;
+}

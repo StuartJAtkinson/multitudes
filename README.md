@@ -45,7 +45,7 @@ cd client && npm install && npm run dev   # start UI on :5173
 | Identity layer schema (`facets`, `entities`, `v_unassigned_entities`) | ✅ done |
 | `db:backfill` (items → entities) | ✅ done (3,506/3,513 items linked) |
 | `POST /api/facets/suggest` (heuristic + LLM) | ✅ done (heuristic pass produces 2 facets on real data) |
-| Suggest/accept/rename UI | ⏳ next |
+| Suggest/accept/rename UI (FacetsView + entities endpoint) | ✅ done |
 | Browser inspector (deferred M003) | ⏸ later |
 
 See `ISSUES.md` for the open items and `.gsd/REQUIREMENTS.md` for the full capability contract.
