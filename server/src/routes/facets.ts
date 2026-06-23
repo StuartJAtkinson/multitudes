@@ -22,6 +22,138 @@ router.get('/', async (_req, res) => {
   }
 });
 
+// GET /api/facets/:id — single facet
+router.get('/:id', async (req, res) => {
+  try {
+    const result = await query('SELECT * FROM facets WHERE id = $1', [req.params.id]);
+    if (result.rows.length === 0) {
+      return res.status(404).json({ error: 'Facet not found' });
+    }
+    res.json(result.rows[0]);
+  } catch (error) {
+    console.error('[facets] get failed:', error);
+    res.status(500).json({ error: 'Failed to fetch facet' });
+  }
+});
+
+// PATCH /api/facets/:id — edit name/email/channels/apps. Any subset.
+const patchFacetSchema = z.object({
+  name: z.string().min(1).max(255).optional(),
+  email: z.string().email().nullable().optional(),
+  channels: z.record(z.enum(['needed', 'unnecessary'])).optional(),
+  apps: z.array(z.string()).optional(),
+});
+
+router.patch('/:id', async (req, res) => {
+  try {
+    const input = patchFacetSchema.parse(req.body);
+    const updates: string[] = [];
+    const params: unknown[] = [req.params.id];
+
+    if (input.name !== undefined) {
+      params.push(input.name);
+      updates.push(`name = $${params.length}`);
+    }
+    if (input.email !== undefined) {
+      params.push(input.email);
+      updates.push(`email = $${params.length}`);
+    }
+    if (input.channels !== undefined) {
+      params.push(JSON.stringify(input.channels));
+      updates.push(`channels = $${params.length}::jsonb`);
+    }
+    if (input.apps !== undefined) {
+      params.push(JSON.stringify(input.apps));
+      updates.push(`apps = $${params.length}::jsonb`);
+    }
+
+    if (updates.length === 0) {
+      return res.status(400).json({ error: 'No fields to update' });
+    }
+
+    const result = await query(
+      `UPDATE facets SET ${updates.join(', ')}, updated_at = NOW() WHERE id = $1 RETURNING *`,
+      params
+    );
+    if (result.rows.length === 0) {
+      return res.status(404).json({ error: 'Facet not found' });
+    }
+    res.json(result.rows[0]);
+  } catch (error) {
+    if (error instanceof z.ZodError) {
+      return res.status(400).json({ error: 'Validation error', details: error.errors });
+    }
+    console.error('[facets] patch failed:', error);
+    res.status(500).json({ error: 'Failed to update facet' });
+  }
+});
+
+// DELETE /api/facets/:id — drop facet. entities.facet_id is ON DELETE SET NULL
+// so assigned entities go back to the unassigned pool automatically.
+router.delete('/:id', async (req, res) => {
+  try {
+    const result = await query('DELETE FROM facets WHERE id = $1 RETURNING id', [req.params.id]);
+    if (result.rows.length === 0) {
+      return res.status(404).json({ error: 'Facet not found' });
+    }
+    res.json({ success: true });
+  } catch (error) {
+    console.error('[facets] delete failed:', error);
+    res.status(500).json({ error: 'Failed to delete facet' });
+  }
+});
+
+// POST /api/facets/:id/assign — bind entities to this facet. Marks them decided
+// so the suggest loop treats them as anchors on the next pass.
+const assignSchema = z.object({
+  entityIds: z.array(z.string().uuid()).min(1),
+});
+
+router.post('/:id/assign', async (req, res) => {
+  try {
+    const input = assignSchema.parse(req.body);
+    // Cheap existence guard so a typo returns 404 not 0 rows updated.
+    const facet = await query('SELECT id FROM facets WHERE id = $1', [req.params.id]);
+    if (facet.rows.length === 0) {
+      return res.status(404).json({ error: 'Facet not found' });
+    }
+    const result = await query(
+      `UPDATE entities SET facet_id = $1, decided = true, updated_at = NOW()
+       WHERE id = ANY($2::uuid[]) AND facet_id IS NULL
+       RETURNING id`,
+      [req.params.id, input.entityIds]
+    );
+    res.json({ success: true, assigned: result.rowCount });
+  } catch (error) {
+    if (error instanceof z.ZodError) {
+      return res.status(400).json({ error: 'Validation error', details: error.errors });
+    }
+    console.error('[facets] assign failed:', error);
+    res.status(500).json({ error: 'Failed to assign entities' });
+  }
+});
+
+// POST /api/facets/:id/unassign — clear facet_id for the given entities. Drops
+// `decided` so the suggest loop will re-cluster them on the next pass.
+router.post('/:id/unassign', async (req, res) => {
+  try {
+    const input = assignSchema.parse(req.body);
+    const result = await query(
+      `UPDATE entities SET facet_id = NULL, decided = FALSE, updated_at = NOW()
+       WHERE id = ANY($1::uuid[]) AND facet_id = $2
+       RETURNING id`,
+      [input.entityIds, req.params.id]
+    );
+    res.json({ success: true, unassigned: result.rowCount });
+  } catch (error) {
+    if (error instanceof z.ZodError) {
+      return res.status(400).json({ error: 'Validation error', details: error.errors });
+    }
+    console.error('[facets] unassign failed:', error);
+    res.status(500).json({ error: 'Failed to unassign entities' });
+  }
+});
+
 interface AnchorFacet {
   id: string;
   name: string;
