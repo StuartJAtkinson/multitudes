@@ -11,10 +11,22 @@ const router = Router();
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
-// GET /api/facets — list all facets
+// GET /api/facets — list all facets, with entity count per facet. The count
+// drives the sidebar badge and the "Suggest" enable check (anchors = facets
+// with at least one bound entity).
 router.get('/', async (_req, res) => {
   try {
-    const result = await query('SELECT * FROM facets ORDER BY name');
+    const result = await query(
+      `SELECT f.*, COALESCE(c.cnt, 0) AS "entityCount"
+       FROM facets f
+       LEFT JOIN (
+         SELECT facet_id, COUNT(*)::int AS cnt
+         FROM entities
+         WHERE facet_id IS NOT NULL
+         GROUP BY facet_id
+       ) c ON c.facet_id = f.id
+       ORDER BY f.name`
+    );
     res.json(result.rows);
   } catch (error) {
     console.error('[facets] list failed:', error);
@@ -222,6 +234,21 @@ router.post('/suggest', async (_req, res) => {
       return res.json(empty);
     }
 
+    // No anchors = no meaningful suggestions. The user has to name at least
+    // one facet and assign an entity to it before the suggest loop has
+    // anything to refine against — otherwise we'd just hand back the
+    // default host-based heuristic groups (Bsky/Github) and the user is
+    // back to the same wall they were at the start.
+    if (anchors.length === 0) {
+      const empty: SuggestResponse = {
+        facets: [],
+        unassigned: entities.map(e => e.id),
+        source: 'heuristic',
+        anchors,
+      };
+      return res.json(empty);
+    }
+
     const groups = heuristicCluster(entities);
 
     // Build the user content sent to the LLM.
@@ -250,26 +277,11 @@ router.post('/suggest', async (_req, res) => {
       }
     }
 
-    if (source === 'heuristic') {
-      // Fall back: turn each heuristic group into a proposed facet with a
-      // placeholder name derived from the top host or most-common token.
-      const seen = new Set<string>();
-      facets = groups.map(g => {
-        const host = g.find(e => e.primaryHost)?.primaryHost;
-        const topName = g[0]?.name ?? 'Cluster';
-        const name = host
-          ? host.replace(/^www\./, '').split('.')[0]
-          : topName.split(' ').slice(0, 2).join(' ');
-        for (const e of g) seen.add(e.id);
-        return {
-          name: name.charAt(0).toUpperCase() + name.slice(1),
-          entityIds: g.map(e => e.id),
-          channels: {},
-          rationale: `Heuristic cluster (host: ${host ?? 'mixed'}; ${g.length} entities)`,
-        };
-      });
-      unassigned = entities.filter(e => !seen.has(e.id)).map(e => e.id);
-    }
+    // ponytail: no heuristic fallback. The host-based default (Bsky, Github,
+    // …) isn't what the user wants — they want every cluster to be either
+    // an LLM refinement against the anchors they named, or something they
+    // built by hand. Without ANTHROPIC_API_KEY the suggest pass returns
+    // empty and the UI prompts for the key.
 
     const out: SuggestResponse = { facets, unassigned, source, anchors };
     res.json(out);
@@ -303,6 +315,13 @@ router.post('/', async (req, res) => {
       );
       const facet = facetRes.rows[0];
 
+      // Return shape mirrors GET / (with entityCount) so the client doesn't
+      // need a follow-up read to render the sidebar badge.
+      const created = {
+        ...facet,
+        entityCount: input.entityIds.length,
+      };
+
       if (input.entityIds.length > 0) {
         await query(
           `UPDATE entities SET facet_id = $1, decided = true, updated_at = NOW()
@@ -312,7 +331,7 @@ router.post('/', async (req, res) => {
       }
 
       await query('COMMIT');
-      res.status(201).json(facet);
+      res.status(201).json(created);
     } catch (e) {
       await query('ROLLBACK');
       throw e;

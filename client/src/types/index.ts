@@ -77,6 +77,7 @@ export interface Facet {
   email: string | null;
   channels: Record<string, 'needed' | 'unnecessary'>;
   apps: string[];
+  entityCount: number;
   created_at: Date;
   updated_at: Date;
 }

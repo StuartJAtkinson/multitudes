@@ -2,26 +2,9 @@ import { ref, computed } from 'vue';
 import type { Ref } from 'vue';
 import type { Item, Category } from '../types';
 import * as api from '../api';
+import { useToast } from './useToast';
 
-// Toast notification state
-const toastMessage = ref<string | null>(null);
-const toastType = ref<'success' | 'error'>('success');
-const toastTimeout = ref<ReturnType<typeof setTimeout> | null>(null);
-
-/**
- * Show a toast notification
- */
-function showToast(message: string, type: 'success' | 'error' = 'success') {
-  if (toastTimeout.value) {
-    clearTimeout(toastTimeout.value);
-  }
-  toastMessage.value = message;
-  toastType.value = type;
-
-  toastTimeout.value = setTimeout(() => {
-    toastMessage.value = null;
-  }, 3000);
-}
+const { toastMessage, toastType, showToast } = useToast();
 
 /**
  * Composable for managing items with drag-drop categorization

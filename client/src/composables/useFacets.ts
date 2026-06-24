@@ -7,21 +7,9 @@ import type {
   ProposedFacet,
   SuggestResponse,
 } from '../types';
+import { useToast } from './useToast';
 
-// Module-scoped toast state — same hack as useItems. Single app, single toaster.
-// If a second composable ever needs toasts, lift this to a real module.
-const toastMessage = ref<string | null>(null);
-const toastType = ref<'success' | 'error'>('success');
-let toastTimeout: ReturnType<typeof setTimeout> | null = null;
-
-function showToast(message: string, type: 'success' | 'error' = 'success') {
-  if (toastTimeout) clearTimeout(toastTimeout);
-  toastMessage.value = message;
-  toastType.value = type;
-  toastTimeout = setTimeout(() => {
-    toastMessage.value = null;
-  }, 3000);
-}
+const { toastMessage, toastType, showToast } = useToast();
 
 export function useFacets() {
   const facets = ref<Facet[]>([]);

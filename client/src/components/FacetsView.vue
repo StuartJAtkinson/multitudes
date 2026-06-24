@@ -1,7 +1,8 @@
 <script setup lang="ts">
-import { ref, computed, onMounted, watch } from 'vue';
+import { ref, computed, onMounted, onUnmounted, watch } from 'vue';
 import { useFacets } from '../composables/useFacets';
 import type { Facet, Entity, UnassignedEntity } from '../types';
+import ItemsTable from './ItemsTable.vue';
 
 const {
   facets,
@@ -29,7 +30,7 @@ const {
   showToast,
 } = useFacets();
 
-// selection: 'unassigned' or a facet id
+// selection: 'unassigned' | 'all-items' | facet id
 const selected = ref<string>('unassigned');
 const showNewFacetForm = ref(false);
 const newFacetName = ref('');
@@ -37,19 +38,45 @@ const newFacetEntityIds = ref<Set<string>>(new Set());
 
 onMounted(refreshAll);
 
+// App.vue dispatches this after an import or clear so the view re-pulls.
+const onDataChanged = () => {
+  refreshAll();
+  // Invalidate cached facet entity lists so re-opens re-fetch.
+  facetEntities.value = {};
+};
+onMounted(() => window.addEventListener('multitudes:data-changed', onDataChanged));
+onUnmounted(() => window.removeEventListener('multitudes:data-changed', onDataChanged));
+
+// Lazy-load a facet's entity list when the user opens it. The badge count
+// comes from the facet row (entityCount) so we don't need to load every
+// facet's full list up front.
 watch(selected, (id) => {
-  if (id !== 'unassigned' && !facetEntities.value[id]) {
+  if (id !== 'unassigned' && id !== 'all-items' && !facetEntities.value[id]) {
     fetchFacetEntities(id);
   }
 });
 
-const selectedIsFacet = computed(() => selected.value !== 'unassigned');
+const selectedIsFacet = computed(() => selected.value !== 'unassigned' && selected.value !== 'all-items');
+const selectedIsAllItems = computed(() => selected.value === 'all-items');
 const selectedFacet = computed<Facet | null>(() => {
-  return selected.value === 'unassigned' ? null : facets.value.find(f => f.id === selected.value) ?? null;
+  if (selected.value === 'unassigned' || selected.value === 'all-items') return null;
+  return facets.value.find(f => f.id === selected.value) ?? null;
 });
 const selectedEntities = computed<Array<Entity | UnassignedEntity>>(() => {
   if (selected.value === 'unassigned') return unassigned.value;
+  if (selected.value === 'all-items') return [];
   return facetEntities.value[selected.value] ?? [];
+});
+
+// Suggest is only useful when at least one facet is an "anchor" (has a
+// bound entity). Without anchors the server returns an empty proposal — see
+// the suggest handler. Disable the button and surface the reason inline.
+const hasAnchors = computed(() => facets.value.some(f => f.entityCount > 0));
+const suggestTitle = computed(() => {
+  if (suggesting.value) return 'Working…';
+  if (unassigned.value.length === 0) return 'Nothing unassigned to cluster';
+  if (!hasAnchors.value) return 'Name a facet and assign at least one entity to it first';
+  return 'Propose facets for the unassigned entities';
 });
 
 // "Assign to" dropdown state per unassigned entity row
@@ -160,7 +187,7 @@ const unassignedPreview = computed(() => unassigned.value.slice(0, 50));
           @click="selected = f.id"
         >
           <span class="facet-name">{{ f.name }}</span>
-          <span class="facet-count">{{ (facetEntities[f.id] ?? []).length }}</span>
+          <span class="facet-count">{{ f.entityCount }}</span>
           <button class="row-action" @click.stop="handleRenameFacet(f)" title="Rename">✎</button>
           <button class="row-action danger" @click.stop="handleDeleteFacet(f)" title="Delete">×</button>
         </li>
@@ -177,12 +204,30 @@ const unassignedPreview = computed(() => unassigned.value.slice(0, 50));
           <span class="facet-name">Unassigned</span>
           <span class="facet-count">{{ unassigned.length }}</span>
         </li>
+        <li
+          :class="{ selected: selected === 'all-items' }"
+          @click="selected = 'all-items'"
+        >
+          <span class="facet-name">All items</span>
+        </li>
       </ul>
 
       <div class="sidebar-actions">
-        <button class="btn-suggest" :disabled="suggesting || unassigned.length === 0" @click="suggest">
+        <button
+          class="btn-suggest"
+          :disabled="suggesting || unassigned.length === 0 || !hasAnchors"
+          :title="suggestTitle"
+          @click="suggest"
+        >
           {{ suggesting ? 'Suggesting…' : '✨ Suggest' }}
         </button>
+        <p v-if="!hasAnchors && unassigned.length > 0" class="suggest-hint">
+          Name a facet and assign an entity to enable suggestions.
+        </p>
+        <p v-else-if="hasAnchors" class="suggest-hint subtle">
+          Suggestions come from the LLM. Set <code>ANTHROPIC_API_KEY</code> in
+          <code>server/.env</code> to enable.
+        </p>
       </div>
     </aside>
 
@@ -190,12 +235,25 @@ const unassignedPreview = computed(() => unassigned.value.slice(0, 50));
       <header class="main-header">
         <h1>
           <template v-if="selectedFacet">{{ selectedFacet.name }}</template>
+          <template v-else-if="selectedIsAllItems">All items</template>
           <template v-else>Unassigned</template>
         </h1>
-        <span class="entity-count">{{ selectedEntities.length }} entities</span>
+        <span v-if="!selectedIsAllItems" class="entity-count">{{ selectedEntities.length }} entities</span>
       </header>
 
-      <div v-if="suggestions && suggestions.facets.length > 0" class="suggestions-panel">
+      <div v-if="!selectedIsAllItems && suggestions && suggestions.facets.length === 0" class="suggestions-panel empty-suggestions">
+        <header class="suggestions-header">
+          <h3>No suggestions</h3>
+          <span class="suggestions-meta">LLM unavailable</span>
+        </header>
+        <p class="empty-suggestions-msg">
+          Set <code>ANTHROPIC_API_KEY</code> in <code>server/.env</code> to enable
+          LLM-driven suggestions. Without it, you'll need to cluster entities
+          into facets by hand.
+        </p>
+      </div>
+
+      <div v-if="!selectedIsAllItems && suggestions && suggestions.facets.length > 0" class="suggestions-panel">
         <header class="suggestions-header">
           <h3>Suggested facets</h3>
           <span class="suggestions-meta">{{ suggestions.source }} · {{ suggestions.facets.length }} groups</span>
@@ -220,6 +278,9 @@ const unassignedPreview = computed(() => unassigned.value.slice(0, 50));
 
       <div v-if="loading" class="loading">Loading…</div>
       <div v-else-if="error" class="error">Failed to load: {{ error }}</div>
+      <div v-else-if="selectedIsAllItems">
+        <ItemsTable />
+      </div>
       <div v-else-if="selectedEntities.length === 0" class="empty-panel">
         <template v-if="selectedIsFacet">No entities in this facet yet.</template>
         <template v-else>Nothing to cluster — all entities are assigned. 🎉</template>
@@ -395,6 +456,20 @@ const unassignedPreview = computed(() => unassigned.value.slice(0, 50));
 }
 .btn-suggest:hover:not(:disabled) { background: #333; }
 .btn-suggest:disabled { background: #adb5bd; cursor: not-allowed; }
+.suggest-hint {
+  font-size: 0.75rem;
+  color: #6c757d;
+  margin: 8px 0 0;
+  line-height: 1.3;
+}
+.suggest-hint.subtle { color: #adb5bd; }
+.suggest-hint code {
+  font-family: ui-monospace, SFMono-Regular, monospace;
+  font-size: 0.7rem;
+  background: #f1f3f5;
+  padding: 0 4px;
+  border-radius: 3px;
+}
 
 .facets-main {
   flex: 1;
@@ -450,6 +525,9 @@ const unassignedPreview = computed(() => unassigned.value.slice(0, 50));
 }
 .entity-chip.more { background: transparent; color: #6c757d; }
 .suggestion-actions { margin-top: 8px; display: flex; gap: 6px; }
+.suggestions-panel.empty-suggestions { background: #f1f3f5; border-color: #dee2e6; }
+.empty-suggestions-msg { font-size: 0.8125rem; color: #495057; margin: 4px 0 0; line-height: 1.4; }
+.empty-suggestions-msg code { font-family: ui-monospace, SFMono-Regular, monospace; font-size: 0.75rem; background: #e9ecef; padding: 0 4px; border-radius: 3px; }
 
 .entity-table {
   width: 100%;

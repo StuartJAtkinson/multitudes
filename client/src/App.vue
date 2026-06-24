@@ -1,57 +1,22 @@
 <script setup lang="ts">
-import { ref, onMounted, computed } from 'vue';
-import CategorySidebar from './components/CategorySidebar.vue';
-import ItemList from './components/ItemList.vue';
+import { ref, onMounted } from 'vue';
 import FacetsView from './components/FacetsView.vue';
-import { useItems } from './composables/useItems';
-import type { Item } from './types';
+import { useToast } from './composables/useToast';
 import { parseChromeHtml, looksLikeChromeHtml } from './utils/chromeHtml';
+import { exportJson, exportHtml, importGitHub, importChrome, importBluesky, startYouTubeOAuth, importYouTube, startFacebookOAuth, importFacebookExport, clearItems } from './api';
 
-const {
-  items,
-  categories,
-  loading: itemsLoading,
-  error: itemsError,
-  toastMessage,
-  toastType,
-  fetchItems,
-  fetchCategories,
-  updateItemCategory,
-  showToast,
-} = useItems();
+const { toastMessage, toastType, showToast } = useToast();
 
 // UI state
-const selectedCategoryId = ref<string | null>(null);
 const isInitializing = ref(true);
 const initError = ref<string | null>(null);
-// Top-level view toggle. 'items' = the original data-reclaimer flow (browse +
-// categorize + import). 'facets' = the Multitudes identity flow (create facets,
-// assign entities, run suggest).
-const viewMode = ref<'items' | 'facets'>('facets');
 
-// Filter items by selected category
-const filteredItems = computed(() => {
-  if (!selectedCategoryId.value) {
-    return items.value;
-  }
-  return items.value.filter(item => item.category_id === selectedCategoryId.value);
-});
-
-// Initialize data on mount
+// Initialize on mount — just pick up any OAuth-return URL params; everything
+// else loads inside FacetsView.
 onMounted(async () => {
-  console.log('[App] Initializing application...');
   isInitializing.value = true;
   initError.value = null;
-
   try {
-    await Promise.all([
-      fetchCategories(),
-      fetchItems()
-    ]);
-    console.log('[App] Data loaded successfully');
-    console.log(`[App] Loaded ${items.value.length} items and ${categories.value.length} categories`);
-    // After data is ready, pick up any OAuth-return URL params (YouTube/Facebook
-    // bounce the browser back here with tokens/result in the query string).
     await handleOAuthReturn();
   } catch (err) {
     const message = err instanceof Error ? err.message : 'Failed to initialize';
@@ -87,7 +52,6 @@ async function handleOAuthReturn() {
           showToast(`YouTube import failed: ${result.error}`, 'error');
         } else if (result.data) {
           showToast(`Imported ${result.data.imported} YouTube subscriptions`, 'success');
-          await fetchItems();
         }
       } else {
         showToast('YouTube auth returned no refresh token', 'error');
@@ -99,7 +63,6 @@ async function handleOAuthReturn() {
         `Imported ${decoded.pagesImported} pages, ${decoded.groupsImported} groups`,
         'success'
       );
-      await fetchItems();
     }
   } catch (err) {
     console.error('[App] OAuth return handling failed:', err);
@@ -107,26 +70,8 @@ async function handleOAuthReturn() {
   } finally {
     // Strip the query string so reload doesn't re-fire.
     window.history.replaceState({}, '', window.location.pathname);
-  }
-}
-
-// Handle category selection from sidebar
-function handleCategorySelect(categoryId: string | null) {
-  selectedCategoryId.value = categoryId;
-  console.log(`[App] Category selected: ${categoryId || 'all'}`);
-}
-
-// Handle item drop into a category
-async function handleItemDrop(itemId: string, categoryId: string) {
-  console.log(`[App] Item ${itemId} dropped into category ${categoryId}`);
-  await updateItemCategory(itemId, categoryId);
-}
-
-// Handle item click
-function handleItemClick(item: Item) {
-  console.log(`[App] Item clicked: ${item.title}`);
-  if (item.url) {
-    window.open(item.url, '_blank', 'noopener,noreferrer');
+    // Let any in-view data fetches know they should re-pull.
+    window.dispatchEvent(new Event('multitudes:data-changed'));
   }
 }
 
@@ -136,8 +81,6 @@ function handleRetry() {
 }
 
 // Export functions
-import { exportJson, exportHtml, importGitHub, importChrome, importBluesky, startYouTubeOAuth, importYouTube, startFacebookOAuth, importFacebookExport, clearItems } from './api';
-
 async function handleExportJson() {
   console.log('[App] Exporting JSON...');
   try {
@@ -166,9 +109,15 @@ async function handleClearItems() {
   const result = await clearItems();
   if (result.error) {
     console.error('[App] Clear failed:', result.error);
+    showToast(`Clear failed: ${result.error}`, 'error');
   } else if (result.data) {
     console.log(`[App] Cleared ${result.data.deleted} items`);
-    await fetchItems();
+    showToast(`Cleared ${result.data.deleted} items`, 'success');
+    // Items.entity_id is ON DELETE SET NULL, so every entity falls back to
+    // unassigned. The entityCount on each facet also drops to 0, which
+    // disables the ✨ Suggest button. Tell any in-view data fetches to
+    // re-pull.
+    window.dispatchEvent(new Event('multitudes:data-changed'));
   }
 }
 
@@ -239,9 +188,11 @@ async function handleFacebookOAuth() {
 
 async function handleImport() {
   if (!importType.value) return;
-  
+
   isImporting.value = true;
-  
+
+  let importedCount = 0;
+
   try {
     if (importType.value === 'github') {
       if (!githubToken.value.trim()) {
@@ -253,10 +204,9 @@ async function handleImport() {
       if (result.error) {
         console.error('[App] GitHub import failed:', result.error);
       } else if (result.data) {
+        importedCount = result.data.imported;
         console.log('[App] GitHub import completed:', result.data);
       }
-      // Refresh items so the new stars show up in the list (chrome/bluesky do this too).
-      await fetchItems();
     } else if (importType.value === 'chrome') {
       if (!chromeFile.value) {
         console.error('[App] Chrome bookmarks file required');
@@ -273,10 +223,9 @@ async function handleImport() {
       if (result.error) {
         console.error('[App] Chrome import failed:', result.error);
       } else if (result.data) {
+        importedCount = result.data.imported;
         console.log('[App] Chrome import completed:', result.data);
       }
-      // Refresh items after import
-      await fetchItems();
     } else if (importType.value === 'bluesky') {
       if (!blueskyHandle.value.trim() || !blueskyAppPassword.value.trim()) {
         console.error('[App] Bluesky handle and app password required');
@@ -287,10 +236,9 @@ async function handleImport() {
       if (result.error) {
         console.error('[App] Bluesky import failed:', result.error);
       } else if (result.data) {
+        importedCount = result.data.imported;
         console.log('[App] Bluesky import completed:', result.data);
       }
-      // Refresh items after import
-      await fetchItems();
     } else if (importType.value === 'youtube') {
       if (!youtubeRefreshToken.value.trim()) {
         console.error('[App] YouTube refresh token required');
@@ -301,10 +249,9 @@ async function handleImport() {
       if (result.error) {
         console.error('[App] YouTube import failed:', result.error);
       } else if (result.data) {
+        importedCount = result.data.imported;
         console.log('[App] YouTube import completed:', result.data);
       }
-      // Refresh items after import
-      await fetchItems();
     } else if (importType.value === 'facebook') {
       if (!facebookExportData.value.trim()) {
         console.error('[App] Facebook export data required');
@@ -317,14 +264,18 @@ async function handleImport() {
         if (result.error) {
           console.error('[App] Facebook import failed:', result.error);
         } else if (result.data) {
+          importedCount = result.data.imported;
           console.log('[App] Facebook import completed:', result.data);
         }
-        // Refresh items after import
-        await fetchItems();
       } catch (parseErr) {
         console.error('[App] Invalid JSON:', parseErr);
         return;
       }
+    }
+    if (importedCount > 0) {
+      showToast(`Imported ${importedCount} items`, 'success');
+      // Tell any in-view data fetches (FacetsView, ItemsTable) to re-pull.
+      window.dispatchEvent(new Event('multitudes:data-changed'));
     }
     closeImportModal();
   } catch (err) {
@@ -363,131 +314,74 @@ async function handleImport() {
 
     <!-- Main Application -->
     <div v-else>
-      <nav class="view-toggle">
-        <button
-          :class="{ active: viewMode === 'items' }"
-          @click="viewMode = 'items'"
-        >Items</button>
-        <button
-          :class="{ active: viewMode === 'facets' }"
-          @click="viewMode = 'facets'"
-        >Facets</button>
-      </nav>
-
-      <FacetsView v-if="viewMode === 'facets'" />
-
-      <div v-else class="app-layout">
-      <!-- Sidebar -->
-      <CategorySidebar 
-        :selected-id="selectedCategoryId"
-        @select="handleCategorySelect"
-      />
-
-      <!-- Main Content Area -->
-      <main class="main-content">
-        <header class="content-header">
-          <div class="header-title">
-            <h1>
-              {{ selectedCategoryId 
-                ? categories.find(c => c.id === selectedCategoryId)?.name || 'Category'
-                : 'All Items' }}
-            </h1>
-            <span class="item-count">{{ filteredItems.length }} items</span>
-          </div>
-          
-          <!-- Filter indicator -->
-          <div v-if="selectedCategoryId" class="filter-indicator">
-            <button class="clear-filter" @click="selectedCategoryId = null">
-              Show all items
-            </button>
-          </div>
-
-          <!-- Import buttons -->
-          <div class="import-buttons">
-            <button class="import-btn" @click="openImportModal('github')" title="Import GitHub Stars">
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor">
-                <path d="M12 0c-6.626 0-12 5.373-12 12 0 5.302 3.438 9.8 8.207 11.387.599.111.793-.261.793-.577v-2.234c-3.338.726-4.033-1.416-4.033-1.416-.546-1.387-1.333-1.756-1.333-1.756-1.089-.745.083-.729.083-.729 1.205.084 1.839 1.237 1.839 1.237 1.07 1.834 2.807 1.304 3.492.997.107-.775.418-1.305.762-1.604-2.665-.305-5.467-1.334-5.467-5.931 0-1.311.469-2.381 1.236-3.221-.124-.303-.535-1.524.117-3.176 0 0 1.008-.322 3.301 1.23.957-.266 1.983-.399 3.003-.404 1.02.005 2.047.138 3.006.404 2.291-1.552 3.297-1.23 3.297-1.23.653 1.653.242 2.874.118 3.176.77.84 1.235 1.911 1.235 3.221 0 4.609-2.807 5.624-5.479 5.921.43.372.823 1.102.823 2.222v3.293c0 .319.192.694.801.576 4.765-1.589 8.199-6.086 8.199-11.386 0-6.627-5.373-12-12-12z"/>
-              </svg>
-              Import GitHub
-            </button>
-            <button class="import-btn" @click="openImportModal('chrome')" title="Import Chrome Bookmarks">
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"></path>
-                <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"></path>
-              </svg>
-              Import Chrome
-            </button>
-            <button class="import-btn" @click="openImportModal('bluesky')" title="Import Bluesky Follows">
-              <svg width="16" height="16" viewBox="0 0 64 57" fill="currentColor">
-                <path d="M13.873 3.805C21.21 9.332 29.103 20.537 32 26.55v15.882c0-.338-.13.044-.41.867-1.512 4.456-7.418 21.847-20.923 7.944-7.111-7.32-3.819-14.64 9.464-17.218-2.585 1.652-5.054 3.927-3.85 7.114 2.146 5.65 11.348 4.822 14.05-1.6 1.097-2.6.074-14.42.074-15.057-.074-1.197-.074-1.197-.074-.337z"/>
-                <path d="M50.127 3.805C42.79 9.332 34.897 20.537 32 26.55v15.882c0-.338.13.044.41.867 1.512 4.456 7.418 21.847 20.923 7.944 7.111-7.32 3.819-14.64-9.464-17.218 2.585 1.652 5.054 3.927 3.85 7.114-2.146 5.65-11.348 4.822-14.05-1.6-1.097-2.6-.074-14.42-.074-15.057.074-1.197.074-1.197.074-.337z"/>
-              </svg>
-              Import Bluesky
-            </button>
-            <button class="import-btn" @click="openImportModal('youtube')" title="Import YouTube Subscriptions">
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor">
-                <path d="M23.498 6.186a3.016 3.016 0 0 0-2.122-2.136C19.505 3.545 12 3.545 12 3.545s-7.505 0-9.377.505A3.017 3.017 0 0 0 .502 6.186C0 8.07 0 12 0 12s0 3.93.502 5.814a3.016 3.016 0 0 0 2.122 2.136c1.871.505 9.376.505 9.376.505s7.505 0 9.377-.505a3.015 3.015 0 0 0 2.122-2.136C24 15.93 24 12 24 12s0-3.93-.502-5.814zM9.545 15.568V8.432L15.818 12l-6.273 3.568z"/>
-              </svg>
-              Import YouTube
-            </button>
-            <button class="import-btn" @click="openImportModal('facebook')" title="Import Facebook Data">
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor">
-                <path d="M24 12.073c0-6.627-5.373-12-12-12s-12 5.373-12 12c0 5.99 4.388 10.954 10.125 11.854v-8.385H7.078v-3.47h3.047V9.43c0-3.007 1.792-4.669 4.533-4.669 1.312 0 2.686.235 2.686.235v2.953H15.83c-1.491 0-1.956.925-1.956 1.874v2.25h3.328l-.532 3.47h-2.796v8.385C19.612 23.027 24 18.062 24 12.073z"/>
-              </svg>
-              Import Facebook
-            </button>
-            <button class="import-btn danger" @click="handleClearItems" title="Delete every imported item">
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                <polyline points="3 6 5 6 21 6"></polyline>
-                <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"></path>
-                <path d="M10 11v6M14 11v6"></path>
-                <path d="M9 6V4a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v2"></path>
-              </svg>
-              Clear Items
-            </button>
-          </div>
-
-          <!-- Export buttons -->
-          <div class="export-buttons">
-            <button class="export-btn" @click="handleExportJson" title="Export as JSON">
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
-                <polyline points="14 2 14 8 20 8"></polyline>
-                <line x1="16" y1="13" x2="8" y2="13"></line>
-                <line x1="16" y1="17" x2="8" y2="17"></line>
-                <polyline points="10 9 9 9 8 9"></polyline>
-              </svg>
-              Export JSON
-            </button>
-            <button class="export-btn" @click="handleExportHtml" title="Export as HTML Bookmark">
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
-                <polyline points="14 2 14 8 20 8"></polyline>
-                <path d="M12 18v-6"></path>
-                <path d="M9 15l3 3 3-3"></path>
-              </svg>
-              Export HTML
-            </button>
-          </div>
-        </header>
-
-        <!-- Error state for items -->
-        <div v-if="itemsError" class="items-error">
-          <p>Failed to load items: {{ itemsError }}</p>
-          <button @click="fetchItems()">Retry</button>
+      <header class="app-header">
+        <h1>Multitudes</h1>
+        <div class="header-buttons">
+          <button class="import-btn" @click="openImportModal('github')" title="Import GitHub Stars">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor">
+              <path d="M12 0c-6.626 0-12 5.373-12 12 0 5.302 3.438 9.8 8.207 11.387.599.111.793-.261.793-.577v-2.234c-3.338.726-4.033-1.416-4.033-1.416-.546-1.387-1.333-1.756-1.333-1.756-1.089-.745.083-.729.083-.729 1.205.084 1.839 1.237 1.839 1.237 1.07 1.834 2.807 1.304 3.492.997.107-.775.418-1.305.762-1.604-2.665-.305-5.467-1.334-5.467-5.931 0-1.311.469-2.381 1.236-3.221-.124-.303-.535-1.524.117-3.176 0 0 1.008-.322 3.301 1.23.957-.266 1.983-.399 3.003-.404 1.02.005 2.047.138 3.006.404 2.291-1.552 3.297-1.23 3.297-1.23.653 1.653.242 2.874.118 3.176.77.84 1.235 1.911 1.235 3.221 0 4.609-2.807 5.624-5.479 5.921.43.372.823 1.102.823 2.222v3.293c0 .319.192.694.801.576 4.765-1.589 8.199-6.086 8.199-11.386 0-6.627-5.373-12-12-12z"/>
+            </svg>
+            GitHub
+          </button>
+          <button class="import-btn" @click="openImportModal('chrome')" title="Import Chrome Bookmarks">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"></path>
+              <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"></path>
+            </svg>
+            Chrome
+          </button>
+          <button class="import-btn" @click="openImportModal('bluesky')" title="Import Bluesky Follows">
+            <svg width="16" height="16" viewBox="0 0 64 57" fill="currentColor">
+              <path d="M13.873 3.805C21.21 9.332 29.103 20.537 32 26.55v15.882c0-.338-.13.044-.41.867-1.512 4.456-7.418 21.847-20.923 7.944-7.111-7.32-3.819-14.64 9.464-17.218-2.585 1.652-5.054 3.927-3.85 7.114 2.146 5.65 11.348 4.822 14.05-1.6 1.097-2.6.074-14.42.074-15.057-.074-1.197-.074-1.197-.074-.337z"/>
+              <path d="M50.127 3.805C42.79 9.332 34.897 20.537 32 26.55v15.882c0-.338.13.044.41.867 1.512 4.456 7.418 21.847 20.923 7.944 7.111-7.32 3.819-14.64-9.464-17.218 2.585 1.652 5.054 3.927-3.85 7.114-2.146 5.65-11.348 4.822-14.05-1.6-1.097-2.6-.074-14.42-.074-15.057.074-1.197.074-1.197.074-.337z"/>
+            </svg>
+            Bluesky
+          </button>
+          <button class="import-btn" @click="openImportModal('youtube')" title="Import YouTube Subscriptions">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor">
+              <path d="M23.498 6.186a3.016 3.016 0 0 0-2.122-2.136C19.505 3.545 12 3.545 12 3.545s-7.505 0-9.377.505A3.017 3.017 0 0 0 .502 6.186C0 8.07 0 12 0 12s0 3.93.502 5.814a3.016 3.016 0 0 0 2.122 2.136c1.871.505 9.376.505 9.376.505s7.505 0 9.377-.505a3.015 3.015 0 0 0 2.122-2.136C24 15.93 24 12 24 12s0-3.93-.502-5.814zM9.545 15.568V8.432L15.818 12l-6.273 3.568z"/>
+            </svg>
+            YouTube
+          </button>
+          <button class="import-btn" @click="openImportModal('facebook')" title="Import Facebook Data">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor">
+              <path d="M24 12.073c0-6.627-5.373-12-12-12s-12 5.373-12 12c0 5.99 4.388 10.954 10.125 11.854v-8.385H7.078v-3.47h3.047V9.43c0-3.007 1.792-4.669 4.533-4.669 1.312 0 2.686.235 2.686.235v2.953H15.83c-1.491 0-1.956.925-1.956 1.874v2.25h3.328l-.532 3.47h-2.796v8.385C19.612 23.027 24 18.062 24 12.073z"/>
+            </svg>
+            Facebook
+          </button>
+          <span class="header-divider" />
+          <button class="export-btn" @click="handleExportJson" title="Export as JSON">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+              <polyline points="14 2 14 8 20 8"></polyline>
+              <line x1="16" y1="13" x2="8" y2="13"></line>
+              <line x1="16" y1="17" x2="8" y2="17"></line>
+            </svg>
+            JSON
+          </button>
+          <button class="export-btn" @click="handleExportHtml" title="Export as HTML Bookmark">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+              <polyline points="14 2 14 8 20 8"></polyline>
+              <path d="M12 18v-6"></path>
+              <path d="M9 15l3 3 3-3"></path>
+            </svg>
+            HTML
+          </button>
+          <span class="header-divider" />
+          <button class="import-btn danger" @click="handleClearItems" title="Delete every imported item">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <polyline points="3 6 5 6 21 6"></polyline>
+              <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"></path>
+              <path d="M10 11v6M14 11v6"></path>
+              <path d="M9 6V4a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v2"></path>
+            </svg>
+            Clear
+          </button>
         </div>
+      </header>
 
-        <!-- Item List -->
-        <ItemList
-          v-else
-          :items="filteredItems"
-          :category-id="selectedCategoryId"
-          :loading="itemsLoading"
-          @item-drop="handleItemDrop"
-          @item-click="handleItemClick"
-        />
-      </main>
-    </div>
+      <FacetsView />
     </div>
 
     <!-- Import Modal -->
@@ -732,96 +626,38 @@ async function handleImport() {
   background: #333;
 }
 
-/* Main Layout */
-.app-layout {
-  display: flex;
-  min-height: 100vh;
-}
-
-/* View toggle (Items | Facets) */
-.view-toggle {
-  display: flex;
-  gap: 0;
-  padding: 12px 40px 0;
-  background: #fafafa;
-  border-bottom: 1px solid #e9ecef;
-}
-.view-toggle button {
-  padding: 10px 20px;
-  background: transparent;
-  border: none;
-  border-bottom: 2px solid transparent;
-  font-size: 0.9375rem;
-  color: #6c757d;
-  cursor: pointer;
-  margin-bottom: -1px;
-  transition: all 0.15s;
-}
-.view-toggle button:hover {
-  color: #1a1a1a;
-}
-.view-toggle button.active {
-  color: #1a1a1a;
-  border-bottom-color: #1a1a1a;
-  font-weight: 600;
-}
-
-/* Main Content */
-.main-content {
-  flex: 1;
-  display: flex;
-  flex-direction: column;
-  padding: 32px 40px;
-  overflow-y: auto;
-}
-
-.content-header {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  margin-bottom: 32px;
-  padding-bottom: 24px;
-  border-bottom: 1px solid #e5e5e5;
-}
-
-.header-title {
-  display: flex;
-  align-items: baseline;
-  gap: 12px;
-}
-
-.header-title h1 {
-  font-family: 'Georgia', serif;
-  font-size: 2rem;
-  font-weight: 400;
-  letter-spacing: -0.02em;
-  margin: 0;
-}
-
-.item-count {
-  font-size: 14px;
-  color: #888;
-}
-
-.filter-indicator {
+/* App Header */
+.app-header {
   display: flex;
   align-items: center;
+  justify-content: space-between;
+  padding: 16px 32px;
+  background: #fafafa;
+  border-bottom: 1px solid #e9ecef;
+  gap: 24px;
+  flex-wrap: wrap;
 }
 
-.clear-filter {
-  padding: 6px 12px;
-  background: transparent;
-  border: 1px solid #e5e5e5;
-  border-radius: 4px;
-  font-size: 13px;
-  color: #666;
-  cursor: pointer;
-  transition: all 0.2s;
+.app-header h1 {
+  font-family: 'Georgia', serif;
+  font-size: 1.75rem;
+  font-weight: 400;
+  margin: 0;
+  letter-spacing: -0.01em;
 }
 
-.clear-filter:hover {
-  background: #f5f5f5;
-  border-color: #ccc;
+.header-buttons {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.header-divider {
+  width: 1px;
+  height: 20px;
+  background: #e9ecef;
+  margin: 0 4px;
 }
 
 /* Export Buttons */
@@ -890,40 +726,16 @@ async function handleImport() {
   color: #fff;
 }
 
-/* Items Error */
-.items-error {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  padding: 48px;
-  text-align: center;
-}
-
-.items-error p {
-  color: #dc2626;
-  margin-bottom: 16px;
-}
-
-.items-error button {
-  padding: 8px 16px;
-  background: #f5f5f5;
-  border: 1px solid #e5e5e5;
-  border-radius: 4px;
-  cursor: pointer;
-}
-
 /* Responsive */
 @media (max-width: 768px) {
-  .app-layout {
-    flex-direction: column;
+  .app-header {
+    padding: 12px 20px;
   }
-  
-  .main-content {
-    padding: 24px 20px;
-  }
-  
-  .header-title h1 {
+  .app-header h1 {
     font-size: 1.5rem;
+  }
+  .header-buttons {
+    gap: 4px;
   }
 }
 
