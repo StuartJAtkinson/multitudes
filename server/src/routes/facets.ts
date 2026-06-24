@@ -1,7 +1,7 @@
 import { Router } from 'express';
 import { z } from 'zod';
 import { query } from '../db/index.js';
-import { heuristicCluster, knownChannels, type Entity, type ProposedFacet } from '../ai/cluster.js';
+import { heuristicCluster, heuristicPreMerge, knownChannels, type Entity, type ProposedFacet } from '../ai/cluster.js';
 import { callClaude, extractJson } from '../ai/llm.js';
 import fs from 'fs';
 import path from 'path';
@@ -173,11 +173,19 @@ interface AnchorFacet {
   channels: Record<string, 'needed' | 'unnecessary'>;
 }
 
+export interface ProposedMerge {
+  keepId: string;
+  mergeIds: string[];
+  confidence: 'high' | 'medium';
+  rationale: string;
+}
+
 interface SuggestResponse {
   facets: ProposedFacet[];
   unassigned: string[];
   source: 'llm' | 'heuristic';
   anchors: AnchorFacet[];
+  dedupe: ProposedMerge[];
 }
 
 interface ClusterLLMResponse {
@@ -185,8 +193,13 @@ interface ClusterLLMResponse {
   unassigned: string[];
 }
 
-async function loadPrompt(): Promise<string> {
-  const p = path.join(__dirname, '..', 'ai', 'prompts', 'facet-cluster.md');
+interface DedupeLLMResponse {
+  merges: ProposedMerge[];
+  unmerged: string[];
+}
+
+async function loadPrompt(name: 'facet-cluster' | 'entity-dedupe'): Promise<string> {
+  const p = path.join(__dirname, '..', 'ai', 'prompts', `${name}.md`);
   return fs.promises.readFile(p, 'utf-8');
 }
 
@@ -230,9 +243,15 @@ router.post('/suggest', async (_req, res) => {
     }));
 
     if (entities.length === 0) {
-      const empty: SuggestResponse = { facets: [], unassigned: [], source: 'heuristic', anchors };
+      const empty: SuggestResponse = { facets: [], unassigned: [], source: 'heuristic', anchors, dedupe: [] };
       return res.json(empty);
     }
+
+    // Dedupe is independent of anchors — cross-source merging of the same
+    // external thing is useful even before the user has any facets. We can
+    // always run it, and we run it FIRST so the LLM has fewer entities to
+    // assign to facets in the next step.
+    const dedupeInput = await buildDedupeInput(entities);
 
     // No anchors = no meaningful suggestions. The user has to name at least
     // one facet and assign an entity to it before the suggest loop has
@@ -240,16 +259,19 @@ router.post('/suggest', async (_req, res) => {
     // default host-based heuristic groups (Bsky/Github) and the user is
     // back to the same wall they were at the start.
     if (anchors.length === 0) {
+      const dedupe = await runDedupeLLM(dedupeInput);
       const empty: SuggestResponse = {
         facets: [],
         unassigned: entities.map(e => e.id),
         source: 'heuristic',
         anchors,
+        dedupe,
       };
       return res.json(empty);
     }
 
     const groups = heuristicCluster(entities);
+    const dedupeFromHere = await runDedupeLLM(dedupeInput);
 
     // Build the user content sent to the LLM.
     const llmInput = {
@@ -261,7 +283,7 @@ router.post('/suggest', async (_req, res) => {
       knownChannels: knownChannels(),
     };
 
-    const systemPrompt = await loadPrompt();
+    const systemPrompt = await loadPrompt('facet-cluster');
     const llm = await callClaude(systemPrompt, JSON.stringify(llmInput));
 
     let facets: ProposedFacet[] = [];
@@ -283,7 +305,7 @@ router.post('/suggest', async (_req, res) => {
     // built by hand. Without ANTHROPIC_API_KEY the suggest pass returns
     // empty and the UI prompts for the key.
 
-    const out: SuggestResponse = { facets, unassigned, source, anchors };
+    const out: SuggestResponse = { facets, unassigned, source, anchors, dedupe: dedupeFromHere };
     res.json(out);
   } catch (error) {
     console.error('[facets] suggest failed:', error);
@@ -342,6 +364,177 @@ router.post('/', async (req, res) => {
     }
     console.error('[facets] create failed:', error);
     res.status(500).json({ error: 'Failed to create facet' });
+  }
+});
+
+// ── Dedupe helpers ──────────────────────────────────────────────────────
+// Same-thing-across-platforms merging. Pulled out of the suggest handler
+// so the no-anchors path can also return dedupe proposals (merging is
+// useful even before the user has any facets).
+
+interface DedupeEntity {
+  id: string;
+  name: string;
+  kind: string;
+  host: string | null;
+  sampleUrls: string[];
+}
+interface DedupeInput {
+  groups: Array<{ groupId: string; entities: DedupeEntity[] }>;
+  ungrouped: DedupeEntity[];
+}
+
+async function buildDedupeInput(entities: Entity[]): Promise<DedupeInput> {
+  if (entities.length === 0) return { groups: [], ungrouped: [] };
+
+  // Heuristic pre-merge: same name across distinct platforms + token overlap.
+  const groups = heuristicPreMerge(entities);
+  const groupedIds = new Set(groups.flat().map(e => e.id));
+  const ungrouped = entities.filter(e => !groupedIds.has(e.id));
+
+  // Sample URLs per entity (up to 3) so the LLM has ground truth. One query
+  // over the items table; we only fetch URL strings, no metadata.
+  const allIds = [...groupedIds, ...ungrouped.map(e => e.id)];
+  if (allIds.length === 0) return { groups: [], ungrouped: [] };
+  const urlsRes = await query<{ entity_id: string; url: string }>(
+    `SELECT entity_id, url FROM items
+     WHERE entity_id = ANY($1::uuid[])
+     ORDER BY entity_id, created_at
+     LIMIT $2`,
+    [allIds, allIds.length * 3]
+  );
+  const urlsByEntity = new Map<string, string[]>();
+  for (const r of urlsRes.rows) {
+    const list = urlsByEntity.get(r.entity_id) ?? [];
+    if (list.length < 3) list.push(r.url);
+    urlsByEntity.set(r.entity_id, list);
+  }
+
+  const toDedupe = (e: Entity): DedupeEntity => ({
+    id: e.id,
+    name: e.name,
+    kind: e.kind,
+    host: e.primaryHost ?? null,
+    sampleUrls: urlsByEntity.get(e.id) ?? [],
+  });
+
+  return {
+    groups: groups.map((g, i) => ({
+      groupId: `d${i}`,
+      entities: g.map(toDedupe),
+    })),
+    ungrouped: ungrouped.map(toDedupe),
+  };
+}
+
+async function runDedupeLLM(input: DedupeInput): Promise<ProposedMerge[]> {
+  if (input.groups.length === 0) return [];
+  const prompt = await loadPrompt('entity-dedupe');
+  const llm = await callClaude(prompt, JSON.stringify(input));
+  if (!llm) return [];
+  const parsed = extractJson<DedupeLLMResponse>(llm.text);
+  if (!parsed || !Array.isArray(parsed.merges)) return [];
+  // ponytail: trust the LLM's ids verbatim. The merge endpoint is a single
+  // transaction that fails atomically on a bad id, so we don't need to
+  // pre-validate every entry here.
+  return parsed.merges.filter(m => m.keepId && Array.isArray(m.mergeIds) && m.mergeIds.length > 0);
+}
+
+// ── Merge endpoint ──────────────────────────────────────────────────────
+// Apply a dedupe proposal. Items on the absorbed entities get re-pointed
+// to the kept one, the absorbed rows are deleted. Transactional so a
+// mid-flight failure leaves the DB in its starting state.
+
+const mergeSchema = z.object({
+  keepId: z.string().uuid(),
+  mergeIds: z.array(z.string().uuid()).min(1),
+});
+
+router.post('/merge', async (req, res) => {
+  try {
+    const input = mergeSchema.parse(req.body);
+    if (input.mergeIds.includes(input.keepId)) {
+      return res.status(400).json({ error: 'keepId cannot appear in mergeIds' });
+    }
+    const allIds = [input.keepId, ...input.mergeIds];
+
+    await query('BEGIN');
+    try {
+      // Confirm all rows exist + are still unassigned (so we don't merge an
+      // entity the user has already bound to a facet).
+      const guard = await query<{ id: string; facet_id: string | null; name: string; kind: string }>(
+        `SELECT id, facet_id, name, kind FROM entities WHERE id = ANY($1::uuid[]) FOR UPDATE`,
+        [allIds]
+      );
+      if (guard.rows.length !== allIds.length) {
+        await query('ROLLBACK');
+        return res.status(404).json({ error: 'One or more entities not found' });
+      }
+      const keepRow = guard.rows.find(r => r.id === input.keepId);
+      if (!keepRow) {
+        await query('ROLLBACK');
+        return res.status(404).json({ error: 'Keep entity not found' });
+      }
+      const blocked = guard.rows.filter(r => r.facet_id !== null).map(r => r.id);
+      if (blocked.length > 0) {
+        await query('ROLLBACK');
+        return res.status(409).json({
+          error: 'Cannot merge an entity that is already assigned to a facet',
+          facetAssigned: blocked,
+        });
+      }
+
+      // Re-point items from absorbed entities to the kept one. Items that
+      // already point at the kept entity are untouched. ON DELETE SET NULL
+      // would orphan them; we set entity_id = keepId first so the DELETE
+      // step doesn't break the FK.
+      const rePoint = await query(
+        `UPDATE items SET entity_id = $1
+         WHERE entity_id = ANY($2::uuid[])`,
+        [input.keepId, input.mergeIds]
+      );
+
+      // Merge metadata from absorbed entities into the kept one. The kept
+      // entity's existing metadata wins for shared keys.
+      const absorbed = guard.rows.filter(r => r.id !== input.keepId);
+      for (const r of absorbed) {
+        await query(
+          `UPDATE entities
+             SET metadata = metadata || $1::jsonb
+           WHERE id = $2`,
+          [JSON.stringify({ merged_from: r.name, merged_kind: r.kind }), input.keepId]
+        );
+      }
+
+      // Delete the absorbed rows. The kept entity stays; decided = true
+      // marks it as an anchor for future clustering passes.
+      const del = await query(
+        `DELETE FROM entities WHERE id = ANY($1::uuid[]) RETURNING id`,
+        [input.mergeIds]
+      );
+
+      await query(
+        `UPDATE entities SET decided = true, updated_at = NOW() WHERE id = $1`,
+        [input.keepId]
+      );
+
+      await query('COMMIT');
+      res.json({
+        success: true,
+        keepId: input.keepId,
+        merged: del.rows.map(r => r.id),
+        itemsRepointed: rePoint.rowCount ?? 0,
+      });
+    } catch (e) {
+      await query('ROLLBACK');
+      throw e;
+    }
+  } catch (error) {
+    if (error instanceof z.ZodError) {
+      return res.status(400).json({ error: 'Validation error', details: error.errors });
+    }
+    console.error('[facets] merge failed:', error);
+    res.status(500).json({ error: 'Failed to merge entities' });
   }
 });
 

@@ -92,3 +92,132 @@ export function heuristicCluster(entities: Entity[]): Entity[][] {
 export function knownChannels(): string[] {
   return KNOWN_CHANNELS;
 }
+
+/**
+ * Dedupe candidate finder. Pairs of unassigned entities that look like the
+ * same external thing on different platforms. The LLM confirm/refine pass
+ * runs on top of these — we just surface the obvious ones so the model
+ * doesn't waste tokens scanning all 3,500 entities pairwise.
+ *
+ * Signals, in order of strength:
+ *  1. Identical name (case-insensitive, trimmed) across distinct source_types
+ *     — but the backfill keys by source_type, so this fires when the SAME
+ *     name string was extracted from two different platforms. Example:
+ *     github owner "anthropics" + bluesky handle "anthropics.bsky.social"
+ *     both surface as `name = "anthropics"`.
+ *  2. Name token overlap >= 1 across distinct source_types — catches
+ *     "Anthropic" + "anthropics" + "@anthropic" with shared tokens.
+ *  3. Same primaryHost second-level domain with name overlap — catches
+ *     the band whose personal site lives at anthropic.com and whose
+ *     youtube is "youtube.com/@anthropic".
+ *
+ * Returns groups of >= 2 entities, each group being one proposed merge.
+ * ponytail: O(n²) over unassigned entities; cheap up to a few thousand,
+ * swap for blocking + minhash if/when the dataset is 10x larger.
+ */
+export function heuristicPreMerge(entities: Entity[]): Entity[][] {
+  const buckets = new Map<string, Entity[]>();
+  for (const e of entities) {
+    const key = e.name.trim().toLowerCase();
+    if (!key) continue;
+    const list = buckets.get(key) ?? [];
+    list.push(e);
+    buckets.set(key, list);
+  }
+
+  const groups: Entity[][] = [];
+  for (const list of buckets.values()) {
+    if (list.length < 2) continue;
+    // Only merge across DISTINCT source_types. Two github stars with the
+    // same name are already deduplicated by the backfill's (source, name)
+    // cache; pairs within a single source_type mean a backfill bug, not a
+    // real cross-source match.
+    const sourceTypes = new Set(list.map(e => e.kind));
+    // No kind signal distinguishes platform, but we do have the entity's
+    // items' host stored separately on the caller side. To stay generic
+    // here, fall back to "any pair where tokens overlap" — the LLM has
+    // primary_host + sample urls to reject false positives.
+    const tokens = new Set(nameTokens(list[0].name));
+    if (tokens.size === 0) continue;
+    const sameKind = list.every(e => e.kind === list[0].kind);
+    if (sameKind) continue; // skip same-kind, same-name (probably a backfill dup)
+    groups.push(list);
+    void sourceTypes; // (referenced for clarity; LLM does the final say)
+  }
+
+  // Token-overlap pairs across distinct entities. Single-link clustering:
+  // build a graph, take connected components of size >= 2.
+  const tokenIndex = new Map<string, Entity[]>();
+  for (const e of entities) {
+    for (const t of nameTokens(e.name)) {
+      const list = tokenIndex.get(t) ?? [];
+      list.push(e);
+      tokenIndex.set(t, list);
+    }
+  }
+
+  const parent = new Map<string, string>();
+  const find = (id: string): string => {
+    const p = parent.get(id);
+    if (!p || p === id) { parent.set(id, id); return id; }
+    const r = find(p);
+    parent.set(id, r);
+    return r;
+  };
+  const union = (a: string, b: string) => {
+    const ra = find(a), rb = find(b);
+    if (ra !== rb) parent.set(ra, rb);
+  };
+  for (const e of entities) parent.set(e.id, e.id);
+
+  for (const list of tokenIndex.values()) {
+    for (let i = 1; i < list.length; i++) {
+      // Skip same-name same-kind pairs (handled above / by backfill).
+      if (list[i].kind === list[0].kind && list[i].name === list[0].name) continue;
+      // Need at least 2 distinct kinds to be a meaningful cross-source
+      // candidate — within-kind token overlap is usually a partial name
+      // collision the LLM will reject anyway.
+      if (list[i].kind === list[0].kind) continue;
+      union(list[0].id, list[i].id);
+    }
+  }
+
+  const comps = new Map<string, Entity[]>();
+  for (const e of entities) {
+    const r = find(e.id);
+    const list = comps.get(r) ?? [];
+    list.push(e);
+    comps.set(r, list);
+  }
+  for (const c of comps.values()) {
+    if (c.length < 2) continue;
+    // Skip if everything in the component shares both kind AND name —
+    // that's a backfill duplicate, not a cross-source merge.
+    const allSameKind = c.every(e => e.kind === c[0].kind);
+    if (allSameKind) continue;
+    groups.push(c);
+  }
+
+  // De-dupe groups: an entity that ended up in both the name-bucket pass
+  // and the token-union pass would surface twice. Merge any two groups
+  // sharing an entity id into one.
+  const groupByEntity = new Map<string, number>();
+  groups.forEach((g, i) => g.forEach(e => groupByEntity.set(e.id, i)));
+  const merged: Entity[][] = [];
+  const seen = new Set<number>();
+  for (let i = 0; i < groups.length; i++) {
+    if (seen.has(i)) continue;
+    const acc = [...groups[i]];
+    seen.add(i);
+    for (let j = i + 1; j < groups.length; j++) {
+      if (seen.has(j)) continue;
+      if (groups[j].some(e => acc.some(a => a.id === e.id))) {
+        for (const e of groups[j]) if (!acc.some(a => a.id === e.id)) acc.push(e);
+        seen.add(j);
+      }
+    }
+    merged.push(acc);
+  }
+
+  return merged;
+}

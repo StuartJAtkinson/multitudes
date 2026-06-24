@@ -47,7 +47,7 @@ cd client && npm install && npm run dev   # start UI on :5173
 | `POST /api/facets/suggest` (heuristic + LLM; no-key path returns empty) | ✅ done |
 | Suggest/accept/rename UI (FacetsView + entities endpoint) | ✅ done |
 | Compact ItemsTable with "Dedupe by name" (exact-name cross-source collapse) | ✅ done |
-| Cross-source LLM dedup (fuzzy merge of same band on github + bluesky + youtube) | ⏳ next |
+| Cross-source LLM dedup (heuristic pre-merge + LLM confirm + apply via `POST /api/facets/merge`) | ✅ done |
 | Browser inspector (deferred M003) | ⏸ later |
 
 See `ISSUES.md` for the open items and `.gsd/REQUIREMENTS.md` for the full capability contract.

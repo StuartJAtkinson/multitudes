@@ -139,4 +139,22 @@ export interface SuggestResponse {
     email: string | null;
     channels: Record<string, 'needed' | 'unnecessary'>;
   }>;
+  dedupe: ProposedMerge[];
+}
+
+export interface ProposedMerge {
+  keepId: string;
+  mergeIds: string[];
+  confidence: 'high' | 'medium';
+  rationale: string;
+}
+
+// Per-entity shape the LLM dedupe prompt was given. Used to render the
+// Duplicates review panel without a follow-up fetch.
+export interface DedupeEntityDetail {
+  id: string;
+  name: string;
+  kind: 'person' | 'business' | 'product' | 'media';
+  host: string | null;
+  sampleUrls: string[];
 }

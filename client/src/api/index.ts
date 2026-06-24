@@ -302,6 +302,13 @@ export async function suggestFacets(): Promise<ApiResponse<import('../types').Su
   return fetchApi<import('../types').SuggestResponse>('/facets/suggest', { method: 'POST' });
 }
 
+export async function mergeEntities(keepId: string, mergeIds: string[]): Promise<ApiResponse<{ success: boolean; keepId: string; merged: string[]; itemsRepointed: number }>> {
+  return fetchApi<{ success: boolean; keepId: string; merged: string[]; itemsRepointed: number }>('/facets/merge', {
+    method: 'POST',
+    body: JSON.stringify({ keepId, mergeIds }),
+  });
+}
+
 export async function assignEntities(facetId: string, entityIds: string[]): Promise<ApiResponse<{ success: boolean; assigned: number }>> {
   return fetchApi<{ success: boolean; assigned: number }>(`/facets/${facetId}/assign`, {
     method: 'POST',

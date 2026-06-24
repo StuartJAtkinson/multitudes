@@ -27,6 +27,8 @@ const {
   suggest,
   acceptSuggestion,
   dismissSuggestion,
+  acceptMerge,
+  dismissMerge,
   showToast,
 } = useFacets();
 
@@ -136,6 +138,13 @@ async function handleDeleteFacet(facet: Facet) {
 }
 
 const unassignedPreview = computed(() => unassigned.value.slice(0, 50));
+
+// Name lookup for the dedupe review panel. Hits the unassigned list (which
+// is the population the dedupe pass runs on) and falls back to the short id
+// when an entity isn't in our local cache.
+function entityName(id: string): string {
+  return unassigned.value.find(e => e.id === id)?.name ?? id.slice(0, 8);
+}
 </script>
 
 <template>
@@ -241,7 +250,7 @@ const unassignedPreview = computed(() => unassigned.value.slice(0, 50));
         <span v-if="!selectedIsAllItems" class="entity-count">{{ selectedEntities.length }} entities</span>
       </header>
 
-      <div v-if="!selectedIsAllItems && suggestions && suggestions.facets.length === 0" class="suggestions-panel empty-suggestions">
+      <div v-if="!selectedIsAllItems && suggestions && suggestions.facets.length === 0 && suggestions.dedupe.length === 0" class="suggestions-panel empty-suggestions">
         <header class="suggestions-header">
           <h3>No suggestions</h3>
           <span class="suggestions-meta">LLM unavailable</span>
@@ -271,6 +280,36 @@ const unassignedPreview = computed(() => unassigned.value.slice(0, 50));
             <div class="suggestion-actions">
               <button class="btn-primary" @click="acceptSuggestion(s)">Accept</button>
               <button class="btn-secondary" @click="dismissSuggestion(s)">Dismiss</button>
+            </div>
+          </li>
+        </ul>
+      </div>
+
+      <div v-if="!selectedIsAllItems && suggestions && suggestions.dedupe.length > 0" class="dedupe-panel">
+        <header class="suggestions-header">
+          <h3>Duplicates</h3>
+          <span class="suggestions-meta">{{ suggestions.dedupe.length }} proposed merge{{ suggestions.dedupe.length === 1 ? '' : 's' }}</span>
+        </header>
+        <p class="dedupe-explainer">
+          Same external thing appearing on different platforms. Accepting
+          re-points all items on the absorbed entities to the kept one.
+        </p>
+        <ul class="dedupe-list">
+          <li v-for="(m, i) in suggestions.dedupe" :key="i" class="dedupe-item">
+            <div class="dedupe-header">
+              <span class="dedupe-keep">{{ entityName(m.keepId) }}</span>
+              <span class="dedupe-conf" :class="m.confidence">{{ m.confidence }}</span>
+            </div>
+            <div class="dedupe-rationale" v-if="m.rationale">{{ m.rationale }}</div>
+            <div class="dedupe-mergees">
+              <span class="dedupe-arrow">←</span>
+              <span v-for="mid in m.mergeIds" :key="mid" class="dedupe-mergee">
+                {{ entityName(mid) }}
+              </span>
+            </div>
+            <div class="suggestion-actions">
+              <button class="btn-primary" @click="acceptMerge(m)">Accept merge</button>
+              <button class="btn-secondary" @click="dismissMerge(m)">Dismiss</button>
             </div>
           </li>
         </ul>
@@ -528,6 +567,42 @@ const unassignedPreview = computed(() => unassigned.value.slice(0, 50));
 .suggestions-panel.empty-suggestions { background: #f1f3f5; border-color: #dee2e6; }
 .empty-suggestions-msg { font-size: 0.8125rem; color: #495057; margin: 4px 0 0; line-height: 1.4; }
 .empty-suggestions-msg code { font-family: ui-monospace, SFMono-Regular, monospace; font-size: 0.75rem; background: #e9ecef; padding: 0 4px; border-radius: 3px; }
+
+.dedupe-panel {
+  background: #f0f9ff;
+  border: 1px solid #bae6fd;
+  border-radius: 8px;
+  padding: 12px 16px;
+}
+.dedupe-explainer { font-size: 0.75rem; color: #475569; margin: 0 0 8px; }
+.dedupe-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.dedupe-item {
+  background: #fff;
+  border: 1px solid #e0f2fe;
+  border-radius: 6px;
+  padding: 10px 12px;
+}
+.dedupe-header { display: flex; align-items: center; gap: 8px; }
+.dedupe-keep { font-weight: 600; font-size: 0.9375rem; }
+.dedupe-conf {
+  font-size: 0.6875rem;
+  padding: 1px 6px;
+  border-radius: 8px;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+.dedupe-conf.high { background: #dcfce7; color: #166534; }
+.dedupe-conf.medium { background: #fef3c7; color: #92400e; }
+.dedupe-rationale { font-size: 0.75rem; color: #475569; margin-top: 2px; }
+.dedupe-mergees { margin-top: 6px; display: flex; align-items: center; flex-wrap: wrap; gap: 4px; }
+.dedupe-arrow { color: #94a3b8; font-size: 0.875rem; }
+.dedupe-mergee {
+  font-size: 0.75rem;
+  padding: 2px 8px;
+  background: #f1f5f9;
+  border-radius: 12px;
+  color: #475569;
+}
 
 .entity-table {
   width: 100%;

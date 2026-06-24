@@ -5,6 +5,7 @@ import type {
   Entity,
   UnassignedEntity,
   ProposedFacet,
+  ProposedMerge,
   SuggestResponse,
 } from '../types';
 import { useToast } from './useToast';
@@ -193,6 +194,37 @@ export function useFacets() {
     };
   }
 
+  // Apply a dedupe proposal: items on the absorbed entities are re-pointed
+  // to the kept one, the absorbed rows are deleted. Drops the merge from
+  // the suggestions list so the user can review the rest.
+  async function acceptMerge(m: ProposedMerge): Promise<boolean> {
+    const r = await api.mergeEntities(m.keepId, m.mergeIds);
+    if (r.error || !r.data) {
+      showToast(`Merge failed: ${r.error ?? 'unknown'}`, 'error');
+      return false;
+    }
+    if (suggestions.value) {
+      suggestions.value = {
+        ...suggestions.value,
+        dedupe: suggestions.value.dedupe.filter(d => d !== m),
+      };
+    }
+    // Refetch unassigned so the entity table reflects the deletion + any
+    // host/count changes from absorbed items re-pointing to the kept row.
+    await fetchUnassigned();
+    const itemsRepointed = (r.data as { itemsRepointed?: number }).itemsRepointed ?? 0;
+    showToast(`Merged ${m.mergeIds.length} ${m.mergeIds.length === 1 ? 'entity' : 'entities'} (${itemsRepointed} items re-pointed)`, 'success');
+    return true;
+  }
+
+  function dismissMerge(m: ProposedMerge) {
+    if (!suggestions.value) return;
+    suggestions.value = {
+      ...suggestions.value,
+      dedupe: suggestions.value.dedupe.filter(d => d !== m),
+    };
+  }
+
   return {
     // State
     facets,
@@ -222,6 +254,8 @@ export function useFacets() {
     suggest,
     acceptSuggestion,
     dismissSuggestion,
+    acceptMerge,
+    dismissMerge,
     showToast,
   };
 }
