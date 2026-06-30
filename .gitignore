@@ -33,3 +33,4 @@ tmp/
 # ── GSD migration cruft (local only) ──
 .gsd.backup/
 .gsd.migrating/
+startStop.md
