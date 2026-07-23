@@ -90,6 +90,28 @@ export function useFacets() {
     facets.value = facets.value.map(f => f.id === id ? r.data! : f);
   }
 
+  // PATCH /facets/:id accepts {channels} as a full replacement. Used by the
+  // per-facet editor; the local state mirrors the server so toggles don't
+  // need a round-trip per click. ponytail: optimization for later — only
+  // re-PATCH on Save, not on every toggle.
+  async function setFacetChannels(id: string, channels: Record<string, 'needed' | 'unnecessary'>) {
+    const r = await api.updateFacet(id, { channels });
+    if (r.error || !r.data) {
+      showToast(`Channels save failed: ${r.error ?? 'unknown'}`, 'error');
+      return;
+    }
+    facets.value = facets.value.map(f => f.id === id ? r.data! : f);
+  }
+
+  async function setFacetApps(id: string, apps: string[]) {
+    const r = await api.updateFacet(id, { apps });
+    if (r.error || !r.data) {
+      showToast(`Apps save failed: ${r.error ?? 'unknown'}`, 'error');
+      return;
+    }
+    facets.value = facets.value.map(f => f.id === id ? r.data! : f);
+  }
+
   async function deleteFacet(id: string) {
     const r = await api.deleteFacet(id);
     if (r.error) {
@@ -247,6 +269,8 @@ export function useFacets() {
     refreshAll,
     createFacet,
     renameFacet,
+    setFacetChannels,
+    setFacetApps,
     deleteFacet,
     assignOne,
     unassignOne,

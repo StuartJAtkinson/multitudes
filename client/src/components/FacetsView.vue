@@ -18,6 +18,8 @@ const {
   refreshAll,
   createFacet,
   renameFacet,
+  setFacetChannels,
+  setFacetApps,
   deleteFacet,
   assignOne,
   unassignOne,
@@ -134,6 +136,55 @@ async function handleDeleteFacet(facet: Facet) {
   await deleteFacet(facet.id);
   selected.value = 'unassigned';
 }
+
+// Per-facet settings panel. Mirrors the server-side schema
+// (facets.channels: { "<platform>": "needed"|"unnecessary" }, facets.apps: string[]).
+// ponytail: we don't ask the server for knownChannels() on first render — the
+// list is small and stable, so inline it in the component.
+
+// Channel click cycles needed → unnecessary → unset.
+function cycleChannel(channel: string) {
+  if (!selectedFacet.value) return;
+  const id = selectedFacet.value.id;
+  const cur = selectedFacet.value.channels ?? {};
+  const next = { ...cur };
+  const v = cur[channel];
+  if (v === 'needed') { delete next[channel]; }
+  else if (v === 'unnecessary') { next[channel] = 'needed'; }
+  else { next[channel] = 'unnecessary'; }
+  void setFacetChannels(id, next);
+}
+
+function channelClass(channel: string): string {
+  const v = selectedFacet.value?.channels?.[channel];
+  if (v === 'needed') return 'pill needed';
+  if (v === 'unnecessary') return 'pill unnecessary';
+  return 'pill off';
+}
+
+// Apps editor — single text input; comma + space separated. Local buffer per
+// facet so the user can type before pressing Save. Saves a normalised set
+// (trim + dedupe + drop empty).
+const appsDraft = ref('');
+watch(selectedFacet, (f) => {
+  if (!f) return;
+  appsDraft.value = (f.apps ?? []).join(', ');
+}, { immediate: true });
+
+async function saveApps() {
+  if (!selectedFacet.value) return;
+  const id = selectedFacet.value.id;
+  const apps = appsDraft.value.split(/[,\n]/).map(s => s.trim()).filter(Boolean);
+  const set = [...new Set(apps)];
+  await setFacetApps(id, set);
+}
+
+// Kept in sync with server/src/ai/cluster.ts KNOWN_CHANNELS.
+// ponytail: small, stable list — copy instead of an extra GET.
+const KNOWN_CHANNELS = [
+  'instagram', 'linkedin', 'researchgate', 'twitter', 'bluesky',
+  'youtube', 'github', 'facebook', 'mastodon', 'tiktok', 'reddit',
+];
 
 const unassignedPreview = computed(() => unassigned.value.slice(0, 50));
 
@@ -312,6 +363,47 @@ function entityName(id: string): string {
           </li>
         </ul>
       </div>
+
+      <section v-if="selectedIsFacet && selectedFacet" class="facet-settings">
+        <header class="settings-header">
+          <h2>Identity settings</h2>
+          <span class="settings-meta">Email + platforms per facet — drive the de-platforming plan</span>
+        </header>
+
+        <div class="settings-row">
+          <label>Email</label>
+          <code class="email-value">{{ selectedFacet.email ?? '— not set —' }}</code>
+        </div>
+
+        <div class="settings-row">
+          <label>Platforms</label>
+          <div class="channel-grid">
+            <button
+              v-for="ch in KNOWN_CHANNELS"
+              :key="ch"
+              type="button"
+              :class="channelClass(ch)"
+              :title="`${ch}: ${selectedFacet.channels?.[ch] ?? 'unset'}`"
+              @click="cycleChannel(ch)"
+            >{{ ch }}</button>
+          </div>
+          <p class="settings-hint">
+            Click cycles <code>needed</code> → <code>unnecessary</code> → unset. Server-side as
+            <code>facets.channels</code> (JSONB).
+          </p>
+        </div>
+
+        <div class="settings-row">
+          <label>Apps</label>
+          <textarea
+            v-model="appsDraft"
+            rows="2"
+            placeholder="mastodon, github, … (comma or newline separated)"
+            @blur="saveApps"
+          />
+          <p class="settings-hint">Saved as <code>facets.apps</code> (JSONB string[]). Saves on blur.</p>
+        </div>
+      </section>
 
       <div v-if="loading" class="loading">Loading…</div>
       <div v-else-if="error" class="error">Failed to load: {{ error }}</div>
@@ -649,6 +741,82 @@ function entityName(id: string): string {
 }
 
 .row-actions { display: flex; gap: 4px; }
+
+/* ── Per-facet settings panel (channels + apps) ─────────────────────────── */
+.facet-settings {
+  background: #fff;
+  border: 1px solid #e9ecef;
+  border-radius: 8px;
+  padding: 16px 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.settings-header { display: flex; align-items: baseline; justify-content: space-between; }
+.settings-header h2 {
+  font-family: 'Georgia', serif;
+  font-size: 1.05rem;
+  font-weight: 400;
+  margin: 0;
+}
+.settings-meta { font-size: 0.75rem; color: #6c757d; }
+.settings-row { display: flex; flex-direction: column; gap: 6px; }
+.settings-row > label {
+  font-size: 0.75rem;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: #6c757d;
+}
+.email-value {
+  align-self: flex-start;
+  padding: 4px 8px;
+  background: #f1f3f5;
+  border-radius: 4px;
+  font-size: 0.8125rem;
+  color: #495057;
+}
+.channel-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.pill {
+  font-size: 0.75rem;
+  padding: 4px 10px;
+  border-radius: 999px;
+  border: 1px solid #ced4da;
+  background: #fff;
+  color: #495057;
+  cursor: pointer;
+  font-family: inherit;
+  transition: background 0.1s;
+}
+.pill:hover { background: #e9ecef; }
+.pill.needed { background: #dcfce7; color: #166534; border-color: #bbf7d0; }
+.pill.unnecessary { background: #f1f3f5; color: #94a3b8; border-color: #e2e8f0; text-decoration: line-through; }
+.settings-hint {
+  margin: 4px 0 0;
+  font-size: 0.7rem;
+  color: #94a3b8;
+  line-height: 1.4;
+}
+.settings-hint code {
+  font-family: ui-monospace, SFMono-Regular, monospace;
+  font-size: 0.6875rem;
+  background: #f1f3f5;
+  padding: 1px 4px;
+  border-radius: 3px;
+}
+.settings-row textarea {
+  width: 100%;
+  padding: 8px 10px;
+  border: 1px solid #ced4da;
+  border-radius: 4px;
+  font: inherit;
+  font-size: 0.875rem;
+  box-sizing: border-box;
+  resize: vertical;
+}
 
 .loading, .error, .empty-panel {
   text-align: center;
