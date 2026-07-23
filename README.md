@@ -87,7 +87,7 @@ Each connector decides kind at write time. Legacy rows from the pre-Setup import
 | Setup page (per-source token OR OAuth credential store, encrypted) | ✅ done |
 | New connectors (Mastodon, Reddit, X, Spotify + YouTube Watch Later) | ✅ done |
 | `items.kind` taxonomy (following vs consumable) | ✅ done |
-| Per-facet platform-need tracking | ⏸ later |
+| Per-facet platform-need tracking (`facets.channels` + `apps` editor) | ✅ done |
 | Per-facet export + provisioning | ⏸ later |
 | Browser inspector (deferred M003) | ⏸ later |
 

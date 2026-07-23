@@ -21,7 +21,7 @@ is mechanical.
 - [x] Model each external entity once across all platform appearances
 - [x] Per-record kind taxonomy (`following` vs `consumable`)
 - [x] Heuristic clustering + LLM facet refinement against named anchors
-- [ ] Per-facet platform-need tracking (`facets.channels` is JSON-shaped; UI to edit not yet built)
+- [x] Per-facet platform-need tracking (`facets.channels` toggle pills + `facets.apps` textbox; `client/src/components/FacetsView.vue` × `useFacets.ts`)
 
 ## Phase 3 — Act
 - [ ] Export per-facet entity maps

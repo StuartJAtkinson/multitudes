@@ -8,6 +8,7 @@
 - [x] **Encrypt tokens at rest in `oauth_tokens` (AES-256-GCM)** — `server/src/auth/oauthStore.ts` encrypts the JSON credential payload with a 32-byte key from `$SETUP_ENCRYPTION_KEY`. Per-message IV + auth tag stored alongside the ciphertext; same key decrypts. Schema in `db/003_oauth_and_kind.sql`. *(resolved 2026-07-23)*
 - [x] **Replace base64-in-redirect OAuth token leak with server-side store** — `routes/oauth_callbacks.ts` unified OAuth start/callback for all six OAuth sources. Token exchange writes to `oauth_tokens`; the redirect URL contains only `?source=connected` (or `?error=…`), never tokens. *(resolved 2026-07-23)*
 - [x] **Facebook connector env-var name mismatch** — `connectors/facebook.ts` renamed `FACEBOOK_CLIENT_ID` → `FACEBOOK_APP_ID` (matches actual env var + provider docs). Error messages updated. *(resolved 2026-07-23)*
+- [x] **Per-facet platform-need tracking (Phase 2)** — New "Identity settings" section in `FacetsView` when a facet is selected: email (read), `KNOWN_CHANNELS` toggle pills cycling `needed` → `unnecessary` → unset, apps textarea (save-on-blur). `useFacets.setFacetChannels / setFacetApps` PATCH the existing `/api/facets/:id` endpoint. Closes the last Phase-2 ROADMAP item. *(resolved 2026-07-23)*
 
 ## Open
 
