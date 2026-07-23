@@ -24,8 +24,8 @@ is mechanical.
 - [x] Per-facet platform-need tracking (`facets.channels` toggle pills + `facets.apps` textbox; `client/src/components/FacetsView.vue` × `useFacets.ts`)
 
 ## Phase 3 — Act
-- [ ] Export per-facet entity maps
-- [ ] Provision separate emails/accounts per facet from the map
+- [x] Export per-facet entity maps — JSON + HTML provisioning dossier; channels/apps checklist + per-entity items (`server/src/routes/export.ts` facet routes + `client/src/components/FacetsView.vue` export buttons)
+- [ ] Provision separate emails/accounts per facet from the map — manual for now; "Phase 4" of this item is automatable per-platform OAuth scripts that consume the dossier JSON
 - [ ] Re-import to detect drift
 
 ## Later

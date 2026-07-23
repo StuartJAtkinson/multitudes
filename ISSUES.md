@@ -9,6 +9,7 @@
 - [x] **Replace base64-in-redirect OAuth token leak with server-side store** — `routes/oauth_callbacks.ts` unified OAuth start/callback for all six OAuth sources. Token exchange writes to `oauth_tokens`; the redirect URL contains only `?source=connected` (or `?error=…`), never tokens. *(resolved 2026-07-23)*
 - [x] **Facebook connector env-var name mismatch** — `connectors/facebook.ts` renamed `FACEBOOK_CLIENT_ID` → `FACEBOOK_APP_ID` (matches actual env var + provider docs). Error messages updated. *(resolved 2026-07-23)*
 - [x] **Per-facet platform-need tracking (Phase 2)** — New "Identity settings" section in `FacetsView` when a facet is selected: email (read), `KNOWN_CHANNELS` toggle pills cycling `needed` → `unnecessary` → unset, apps textarea (save-on-blur). `useFacets.setFacetChannels / setFacetApps` PATCH the existing `/api/facets/:id` endpoint. Closes the last Phase-2 ROADMAP item. *(resolved 2026-07-23)*
+- [x] **Per-facet provisioning dossier export (Phase 3 #1)** — `GET /api/export/facets` lists facets; `GET /api/export/facets/:id/facet.json` returns `{facet, provisioning, entities[]}` for scripts; `GET /api/export/facets/:id/facet.html` is a printable checklist (☐ channels per email, ✗ unnecessary, ☐ apps, entities table). UI: Export JSON / Export HTML buttons in the FacetSettings header. Old `/api/export/{json,html}` (category-keyed, Phase-1) routes kept for backward compatibility. *(resolved 2026-07-23)*
 
 ## Open
 
