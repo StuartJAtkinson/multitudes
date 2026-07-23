@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { ref, computed, onMounted, onUnmounted, watch } from 'vue';
 import { useFacets } from '../composables/useFacets';
+import { exportFacetJson, exportFacetHtml } from '../api';
 import type { Facet, Entity, UnassignedEntity } from '../types';
 import ItemsTable from './ItemsTable.vue';
 
@@ -177,6 +178,26 @@ async function saveApps() {
   const apps = appsDraft.value.split(/[,\n]/).map(s => s.trim()).filter(Boolean);
   const set = [...new Set(apps)];
   await setFacetApps(id, set);
+}
+
+async function handleExportFacetJson() {
+  if (!selectedFacet.value) return;
+  try {
+    await exportFacetJson(selectedFacet.value.id);
+    showToast('Facet dossier downloaded (JSON)', 'success');
+  } catch (e) {
+    showToast(`Export failed: ${(e as Error).message}`, 'error');
+  }
+}
+
+async function handleExportFacetHtml() {
+  if (!selectedFacet.value) return;
+  try {
+    await exportFacetHtml(selectedFacet.value.id);
+    showToast('Facet dossier downloaded (HTML)', 'success');
+  } catch (e) {
+    showToast(`Export failed: ${(e as Error).message}`, 'error');
+  }
 }
 
 // Kept in sync with server/src/ai/cluster.ts KNOWN_CHANNELS.
@@ -367,7 +388,15 @@ function entityName(id: string): string {
       <section v-if="selectedIsFacet && selectedFacet" class="facet-settings">
         <header class="settings-header">
           <h2>Identity settings</h2>
-          <span class="settings-meta">Email + platforms per facet — drive the de-platforming plan</span>
+          <div class="settings-header-right">
+            <span class="settings-meta">Email + platforms per facet — drive the de-platforming plan</span>
+            <button class="btn-secondary btn-small" @click="handleExportFacetJson" title="Download provisioning dossier as JSON">
+              Export JSON
+            </button>
+            <button class="btn-secondary btn-small" @click="handleExportFacetHtml" title="Download printable provisioning checklist">
+              Export HTML
+            </button>
+          </div>
         </header>
 
         <div class="settings-row">
@@ -752,14 +781,16 @@ function entityName(id: string): string {
   flex-direction: column;
   gap: 12px;
 }
-.settings-header { display: flex; align-items: baseline; justify-content: space-between; }
+.settings-header { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
 .settings-header h2 {
   font-family: 'Georgia', serif;
   font-size: 1.05rem;
   font-weight: 400;
   margin: 0;
 }
+.settings-header-right { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 .settings-meta { font-size: 0.75rem; color: #6c757d; }
+.btn-small { font-size: 0.75rem; padding: 4px 10px !important; }
 .settings-row { display: flex; flex-direction: column; gap: 6px; }
 .settings-row > label {
   font-size: 0.75rem;

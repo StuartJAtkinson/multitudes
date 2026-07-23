@@ -212,4 +212,257 @@ function escapeHtml(str: string): string {
     .replace(/'/g, '&#39;');
 }
 
+// ── Per-facet identity-aware export ────────────────────────────────────────
+//
+// The /json and /html routes above are the Phase-1 export: dump everything
+// in category order. They've been retired as the primary artifact; the new
+// paths below produce a *provisioning dossier* per facet — identity +
+// channels/apps checklist + per-entity items, in machine-readable JSON
+// and a printable HTML checklist.
+//
+// GET /api/export/facets — list all facets (id + name only, for the picker)
+// GET /api/export/facets/:id/facet.json — one facet as a dossier (machine-readable)
+// GET /api/export/facets/:id/facet.html — one facet as a printable checklist
+
+router.get('/facets', async (_req, res) => {
+  try {
+    const r = await query<{ id: string; name: string; email: string | null; entity_count: number }>(
+      `SELECT f.id, f.name, f.email, COALESCE(c.cnt, 0) AS entity_count
+       FROM facets f
+       LEFT JOIN (
+         SELECT facet_id, COUNT(*)::int AS cnt FROM entities WHERE facet_id IS NOT NULL GROUP BY facet_id
+       ) c ON c.facet_id = f.id
+       ORDER BY f.name`
+    );
+    res.json({ facets: r.rows.map(row => ({
+      id: row.id,
+      name: row.name,
+      email: row.email,
+      entityCount: row.entity_count,
+    })) });
+  } catch (error) {
+    console.error('Error listing facets for export:', error);
+    res.status(500).json({ error: 'Failed to list facets' });
+  }
+});
+
+// Build the per-facet dossier once; share it between JSON and HTML routes.
+async function buildFacetDossier(facetId: string): Promise<Dossier | null> {
+  const facetRes = await query<{ id: string; name: string; email: string | null; channels: Record<string, 'needed' | 'unnecessary'>; apps: string[] }>(
+    `SELECT id, name, email, channels, apps FROM facets WHERE id = $1`,
+    [facetId]
+  );
+  if (facetRes.rows.length === 0) return null;
+  const facet = facetRes.rows[0];
+
+  const entitiesRes = await query<{ id: string; name: string; kind: string; metadata: Record<string, unknown> }>(
+    `SELECT id, name, kind, metadata FROM entities WHERE facet_id = $1 ORDER BY name`,
+    [facetId]
+  );
+
+  // Items grouped by entity; one query is cheaper than N+1.
+  const itemsRes = await query<{
+    entity_id: string;
+    title: string;
+    url: string;
+    description: string | null;
+    source_type: string;
+    kind: 'following' | 'consumable';
+    created_at: Date;
+  }>(
+    `SELECT entity_id, title, url, description, source_type, kind, created_at
+     FROM items
+     WHERE entity_id = ANY($1::uuid[])
+     ORDER BY entity_id, source_type, title`,
+    [entitiesRes.rows.map(e => e.id)]
+  );
+
+  // ponytail: group the flat item list by entity_id rather than running N
+  // sub-queries. The entity table is small (entities per facet, not items).
+  const itemsByEntity = new Map<string, typeof itemsRes.rows>();
+  for (const it of itemsRes.rows) {
+    const list = itemsByEntity.get(it.entity_id) ?? [];
+    list.push(it);
+    itemsByEntity.set(it.entity_id, list);
+  }
+
+  const needed: string[] = [];
+  const unnecessary: string[] = [];
+  for (const [ch, state] of Object.entries(facet.channels ?? {})) {
+    if (state === 'needed') needed.push(ch);
+    else if (state === 'unnecessary') unnecessary.push(ch);
+  }
+  needed.sort();
+  unnecessary.sort();
+
+  const entities = entitiesRes.rows.map(e => ({
+    id: e.id,
+    name: e.name,
+    kind: e.kind,
+    items: (itemsByEntity.get(e.id) ?? []).map(i => ({
+      title: i.title,
+      url: i.url,
+      description: i.description,
+      sourceType: i.source_type,
+      kind: i.kind,
+      createdAt: i.created_at,
+    })),
+  }));
+
+  return {
+    exportVersion: 1,
+    exportDate: new Date().toISOString(),
+    facet: {
+      id: facet.id,
+      name: facet.name,
+      email: facet.email,
+    },
+    // The actionable slice. "provision: email, then for each platform in
+    // channels.needed register the facet's account."
+    provisioning: {
+      channelsNeeded: needed,
+      channelsUnnecessary: unnecessary,
+      apps: [...(facet.apps ?? [])].sort(),
+    },
+    entities,
+  };
+}
+
+interface Dossier {
+  exportVersion: number;
+  exportDate: string;
+  facet: { id: string; name: string; email: string | null };
+  provisioning: {
+    channelsNeeded: string[];
+    channelsUnnecessary: string[];
+    apps: string[];
+  };
+  entities: Array<{
+    id: string;
+    name: string;
+    kind: string;
+    items: Array<{
+      title: string;
+      url: string;
+      description: string | null;
+      sourceType: string;
+      kind: 'following' | 'consumable';
+      createdAt: Date;
+    }>;
+  }>;
+}
+
+router.get('/facets/:id/facet.json', async (req, res) => {
+  try {
+    const dossier = await buildFacetDossier(req.params.id);
+    if (!dossier) return res.status(404).json({ error: 'Facet not found' });
+    const nameSlug = dossier.facet.name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'facet';
+    res.setHeader('Content-Type', 'application/json');
+    res.setHeader('Content-Disposition', `attachment; filename="facet-${nameSlug}-${new Date().toISOString().split('T')[0]}.json"`);
+    res.json(dossier);
+  } catch (error) {
+    console.error('Error exporting facet JSON:', error);
+    res.status(500).json({ error: 'Failed to export facet' });
+  }
+});
+
+router.get('/facets/:id/facet.html', async (req, res) => {
+  try {
+    const dossier = await buildFacetDossier(req.params.id);
+    if (!dossier) return res.status(404).send('<h1>Facet not found</h1>');
+    const html = renderFacetHtml(dossier);
+    const nameSlug = dossier.facet.name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'facet';
+    res.setHeader('Content-Type', 'text/html; charset=utf-8');
+    res.setHeader('Content-Disposition', `attachment; filename="facet-${nameSlug}-${new Date().toISOString().split('T')[0]}.html"`);
+    res.send(html);
+  } catch (error) {
+    console.error('Error exporting facet HTML:', error);
+    res.status(500).send('<h1>Failed to export facet</h1>');
+  }
+});
+
+function renderFacetHtml(d: Dossier): string {
+  const lines: string[] = [];
+  lines.push('<!DOCTYPE html>');
+  lines.push('<html lang="en"><head>');
+  lines.push('<meta charset="utf-8">');
+  lines.push(`<title>Facet: ${escapeHtml(d.facet.name)}</title>`);
+  lines.push('<style>');
+  lines.push('body{font-family:-apple-system,BlinkMacSystemFont,Segoe UI,system-ui,sans-serif;color:#1a1a1a;max-width:920px;margin:24px auto;padding:0 16px;line-height:1.5}');
+  lines.push('h1{font-family:Georgia,serif;font-weight:400;font-size:1.8rem;margin:0 0 4px}');
+  lines.push('h2{font-family:Georgia,serif;font-weight:400;font-size:1.2rem;margin:24px 0 8px;border-bottom:1px solid #e5e5e5;padding-bottom:4px}');
+  lines.push('.meta{color:#6c757d;font-size:0.875rem;margin-bottom:16px}');
+  lines.push('.checklist{display:grid;grid-template-columns:120px 1fr;gap:6px 16px;font-size:0.875rem}');
+  lines.push('.checklist .empty{color:#94a3b8;font-style:italic}');
+  lines.push('.check{font-family:ui-monospace,SFMono-Regular,monospace}');
+  lines.push('table{width:100%;border-collapse:collapse;margin:8px 0;font-size:0.875rem}');
+  lines.push('th,td{border-bottom:1px solid #f1f3f5;padding:6px 10px;text-align:left}');
+  lines.push('th{background:#f8f9fa;font-size:0.75rem;text-transform:uppercase;letter-spacing:0.04em;color:#6c757d}');
+  lines.push('td.url{font-family:ui-monospace,SFMono-Regular,monospace;font-size:0.8125rem;color:#2563eb}');
+  lines.push('td.url a{color:inherit;text-decoration:none}');
+  lines.push('.kind-pill{display:inline-block;font-size:0.6875rem;padding:2px 8px;border-radius:10px;background:#e9ecef;color:#495057;text-transform:uppercase;letter-spacing:0.04em}');
+  lines.push('.entity{margin-bottom:18px;border:1px solid #e9ecef;border-radius:6px;overflow:hidden}');
+  lines.push('.entity h3{margin:0;padding:10px 14px;background:#f8f9fa;font-family:Georgia,serif;font-weight:400;font-size:1rem;border-bottom:1px solid #e9ecef}');
+  lines.push('</style></head><body>');
+
+  lines.push(`<h1>${escapeHtml(d.facet.name)}</h1>`);
+  lines.push(`<div class="meta">Provisioning dossier · exported ${escapeHtml(d.exportDate)} · ${d.entities.length} entit${d.entities.length === 1 ? 'y' : 'ies'}</div>`);
+
+  lines.push('<h2>Identity</h2>');
+  lines.push(`<div class="checklist"><div class="check">email</div><div>${escapeHtml(d.facet.email ?? '— not set —')}</div></div>`);
+
+  lines.push('<h2>Channels to register</h2>');
+  if (d.provisioning.channelsNeeded.length === 0) {
+    lines.push('<div class="empty">No platforms flagged as needed.</div>');
+  } else {
+    lines.push('<div class="checklist">');
+    for (const ch of d.provisioning.channelsNeeded) {
+      lines.push(`<div class="check">☐</div><div>${escapeHtml(ch)}</div>`);
+    }
+    lines.push('</div>');
+  }
+
+  lines.push('<h2>Channels NOT needed</h2>');
+  if (d.provisioning.channelsUnnecessary.length === 0) {
+    lines.push('<div class="empty">No platforms explicitly skipped.</div>');
+  } else {
+    lines.push('<div class="checklist">');
+    for (const ch of d.provisioning.channelsUnnecessary) {
+      lines.push(`<div class="check">✗</div><div>${escapeHtml(ch)}</div>`);
+    }
+    lines.push('</div>');
+  }
+
+  if (d.provisioning.apps.length > 0) {
+    lines.push('<h2>Apps</h2>');
+    lines.push('<div class="checklist">');
+    for (const app of d.provisioning.apps) {
+      lines.push(`<div class="check">☐ install</div><div>${escapeHtml(app)}</div>`);
+    }
+    lines.push('</div>');
+  }
+
+  lines.push('<h2>Entities</h2>');
+  for (const e of d.entities) {
+    lines.push(`<section class="entity"><h3>${escapeHtml(e.name)} <span class="kind-pill">${escapeHtml(e.kind)}</span></h3>`);
+    if (e.items.length === 0) {
+      lines.push('<div style="padding:10px 14px;color:#94a3b8;font-style:italic">No items imported yet.</div></div>');
+      continue;
+    }
+    lines.push('<table><thead><tr><th>Type</th><th>Kind</th><th>Title</th><th>URL</th></tr></thead><tbody>');
+    for (const it of e.items) {
+      lines.push('<tr>');
+      lines.push(`<td>${escapeHtml(it.sourceType)}</td>`);
+      lines.push(`<td><span class="kind-pill">${escapeHtml(it.kind)}</span></td>`);
+      lines.push(`<td>${escapeHtml(it.title)}</td>`);
+      lines.push(`<td class="url"><a href="${escapeHtml(it.url)}">${escapeHtml(it.url)}</a></td>`);
+      lines.push('</tr>');
+    }
+    lines.push('</tbody></table></section>');
+  }
+
+  lines.push('</body></html>');
+  return lines.join('\n');
+}
+
 export default router;

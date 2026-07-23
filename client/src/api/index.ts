@@ -181,6 +181,21 @@ function triggerDownload(blob: Blob, filename: string): void {
   URL.revokeObjectURL(url);
 }
 
+/**
+ * Download a URL as a file. Used by the per-facet export — the server sets
+ * the Content-Disposition filename so we can pass it through directly.
+ */
+async function downloadUrl(url: string): Promise<void> {
+  const response = await fetch(url);
+  if (!response.ok) throw new Error(`Export failed: ${response.statusText}`);
+  // Prefer the server-set filename; fall back to a generic one.
+  const cd = response.headers.get('Content-Disposition') ?? '';
+  const m = cd.match(/filename="?([^"]+)"?/);
+  const filename = m?.[1] ?? `export-${new Date().toISOString().split('T')[0]}`;
+  const blob = await response.blob();
+  triggerDownload(blob, filename);
+}
+
 // ==================
 // Import API (arg-less — credentials live in oauth_tokens)
 // ==================
@@ -250,6 +265,27 @@ export async function testSetupSource(source: string): Promise<ApiResponse<{ ok:
 
 export async function startSetupOAuth(source: string): Promise<ApiResponse<{ authUrl: string }>> {
   return fetchApi<{ authUrl: string }>(`/setup/oauth/${source}/start`);
+}
+
+// ==================
+// Facet export — provisioning dossier per facet (Phase 3 #1)
+// ==================
+
+/**
+ * Download a single facet's provisioning dossier as JSON. The server produces
+ * a `{facet, provisioning, entities[]}` shape: email + channels.needed +
+ * apps checklist at top, then per-entity items.
+ */
+export async function exportFacetJson(facetId: string): Promise<void> {
+  await downloadUrl(`${API_BASE}/export/facets/${facetId}/facet.json`);
+}
+
+/**
+ * Printable HTML checklist for one facet — same data as the JSON export,
+ * rendered with checkbox bullets per channel/app + an entity table.
+ */
+export async function exportFacetHtml(facetId: string): Promise<void> {
+  await downloadUrl(`${API_BASE}/export/facets/${facetId}/facet.html`);
 }
 
 // ==================
