@@ -65,7 +65,29 @@ The script:
 
 Channels flagged `unnecessary` are listed but never opened — they're the "do NOT register" reminder. Apps are printed as a local install checklist.
 
-The sign-up URL map is inlined in `scripts/provision.ts` (small, stable list; add entries there for any source Multitudes doesn't yet know). Email creation stays manual — automate it by adding a provider-specific helper that hits the Fastmail or ProtonMail JMAP API once you've decided on a provider.
+The sign-up URL map is inlined in `scripts/provision.ts` (small, stable list; add entries there for any source Multitudes doesn't yet know).
+
+### Automating the email side (Fastmail)
+
+`npm run provision:email` creates one JMAP identity per facet against Fastmail via the JMAP API, then defers to `provision` for the per-channel tabs. Single Fastmail inbox, per-facet sender addresses (`personal@<your-domain>`, `music@<your-domain>`, …) so registration forms get a real, working mailbox that funnels into one place.
+
+```bash
+FASTMAIL_API_TOKEN=<token> \
+  npm run provision:email -- --facet "Personal"   # dry-run by default
+FASTMAIL_API_TOKEN=<token> \
+  npm run provision:email -- --facet "Personal" --apply
+```
+
+Setup:
+
+1. Create an API token at <https://app.fastmail.com/settings/security/tokens>. Put it in `.env` as `FASTMAIL_API_TOKEN=...` (gitignored, never committed).
+2. In Fastmail: Settings → Domains → Add your domain. Fastmail gives you a verification TXT record.
+3. Add it (and the `MX` / `SPF` records the script prints) to your DNS. The script pauses here the first time so you can finish this one manual step.
+4. Run `provision:email` — it discovers verified domains, creates the identities idempotently, and writes `state/fastmail-identities.json` so re-runs are safe.
+
+The script is idempotent: re-runs only fill in missing identities; existing ones are recorded on the state file. To swap facets, edit the JSONB shape in the SPA or run with `--facet` to scope to one.
+
+Your hosting (IONOS today) and DNS (Cloudflare today) don't change — Fastmail becomes the mail host for the domain it didn't register. The address stays on your zone: if you cancel Fastmail tomorrow, the `<your-domain>` zone and the `personal@<your-domain>` mailbox record are still yours until the domain itself lapses; only the SMTP path needs to be repointed at a new host.
 
 ## Setup page
 
