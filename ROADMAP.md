@@ -25,7 +25,8 @@ is mechanical.
 
 ## Phase 3 — Act
 - [x] Export per-facet entity maps — JSON + HTML provisioning dossier; channels/apps checklist + per-entity items (`server/src/routes/export.ts` facet routes + `client/src/components/FacetsView.vue` export buttons)
-- [ ] Provision separate emails/accounts per facet from the map — manual for now; "Phase 4" of this item is automatable per-platform OAuth scripts that consume the dossier JSON
+- [x] Provision separate emails/accounts per facet from the map — `npm run provision` launches parallel browser tabs to each channel's sign-up page (email still manual)
+- [ ] Email-side automation (Fastmail/ProtonMail API) — small follow-up once an email provider is chosen
 - [ ] Re-import to detect drift
 
 ## Later

@@ -44,6 +44,29 @@ Open http://localhost:5173, click the cog icon (Setup), configure one or more so
 
 `POST /api/facets/suggest` is the entry point for the clustering loop. It works without `ANTHROPIC_API_KEY` (heuristic-only fallback).
 
+## Provisioning — taking a facet live
+
+Once a facet has its `channels` and `apps` set (and its entities are settled), the per-facet provisioning dossier (`GET /api/export/facets/:id/facet.json`) is the source of truth for "make this identity work in the world".
+
+A CLI script turns the dossier's `channelsNeeded` list into parallel sign-up tabs in your default browser:
+
+```bash
+npm run provision                              # all facets, dry-run first
+npm run provision -- --dry-run                 # print only, open nothing
+npm run provision -- --facet "Personal"        # one facet by name
+npm run provision -- --facet <uuid>             # one facet by id
+```
+
+The script:
+
+1. Prints the facet header (`name` + the `email` you create yourself; that's the only genuinely irreversible step).
+2. Lists each `channels.needed` platform with its sign-up URL.
+3. Launches each sign-up URL in the default browser via `open` / `xdg-open` / `cmd /c start`.
+
+Channels flagged `unnecessary` are listed but never opened — they're the "do NOT register" reminder. Apps are printed as a local install checklist.
+
+The sign-up URL map is inlined in `scripts/provision.ts` (small, stable list; add entries there for any source Multitudes doesn't yet know). Email creation stays manual — automate it by adding a provider-specific helper that hits the Fastmail or ProtonMail JMAP API once you've decided on a provider.
+
 ## Setup page
 
 All credentials are managed through one Setup modal — open it via the cog icon in the top-right of the SPA. For each source you can:

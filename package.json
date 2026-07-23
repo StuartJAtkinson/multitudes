@@ -9,7 +9,8 @@
     "build": "tsc",
     "start": "node dist/server/index.js",
     "db:migrate": "tsx server/src/db/migrate.ts",
-    "db:backfill": "tsx server/src/db/backfill.ts"
+    "db:backfill": "tsx server/src/db/backfill.ts",
+    "provision": "tsx scripts/provision.ts"
   },
   "dependencies": {
     "cors": "^2.8.5",
