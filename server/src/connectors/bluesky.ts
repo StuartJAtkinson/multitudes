@@ -1,4 +1,5 @@
 import { query } from '../db/index.js';
+import { loadToken } from '../auth/oauthStore.js';
 
 export interface BlueskyFollow {
   did: string;
@@ -13,18 +14,6 @@ interface AtProtoSession {
   refreshJwt: string;
   handle: string;
   did: string;
-}
-
-interface FollowRecord {
-  subject: {
-    did: string;
-    declaration: {
-      cid: string;
-      actorType: string;
-    };
-  };
-  createdAt: string;
-  recordedAt: string;
 }
 
 interface GetFollowsResponse {
@@ -100,27 +89,37 @@ async function getFollows(accessToken: string, did: string, cursor?: string): Pr
   };
 }
 
-export async function importBluesky(handle: string, appPassword: string): Promise<number> {
-  // Create session to get access token
+// Reads handle + app password from oauth_tokens (saved via
+// POST /api/setup/credentials/bluesky). Follows are subscriptions → kind='following'.
+// ponytail: refreshJwt is intentionally discarded; users re-prompt on expiry.
+// Refreshing properly needs a stored refreshJwt (separate debt item in ISSUES.md).
+export async function importBluesky(): Promise<number> {
+  const creds = await loadToken('bluesky');
+  const handle = creds?.handle as string | undefined;
+  const appPassword = creds?.appPassword as string | undefined;
+  if (!handle || !appPassword) {
+    throw new Error('Bluesky not configured — save handle + app password in Setup first');
+  }
+
   const session = await createSession(handle, appPassword);
-  
+
   let imported = 0;
   let cursor: string | undefined;
-  
-  // Paginate through all follows
+
   do {
     const result = await getFollows(session.accessJwt, session.did, cursor);
-    
+
     for (const follow of result.follows) {
       try {
         await query(
-          `INSERT INTO items (title, url, source_type, source_id, description, metadata)
-           VALUES ($1, $2, $3, $4, $5, $6)
+          `INSERT INTO items (title, url, source_type, source_id, description, metadata, kind)
+           VALUES ($1, $2, $3, $4, $5, $6, 'following')
            ON CONFLICT (source_type, source_id) DO UPDATE SET
              title = EXCLUDED.title,
              url = EXCLUDED.url,
              description = EXCLUDED.description,
              metadata = EXCLUDED.metadata,
+             kind = EXCLUDED.kind,
              updated_at = NOW()
            RETURNING id`,
           [
@@ -142,16 +141,16 @@ export async function importBluesky(handle: string, appPassword: string): Promis
         console.error(`Error importing follow ${follow.handle}:`, error);
       }
     }
-    
+
     cursor = result.cursor;
   } while (cursor);
-  
+
   return imported;
 }
 
 export async function getBlueskyUser(handle: string, appPassword: string): Promise<{ did: string; handle: string; displayName?: string }> {
   const session = await createSession(handle, appPassword);
-  
+
   return {
     did: session.did,
     handle: session.handle,

@@ -9,12 +9,19 @@ is mechanical.
 - [x] GitHub stars
 - [x] Bluesky follows
 - [x] YouTube subscriptions
+- [x] YouTube Watch Later + saved playlists
 - [x] Facebook pages/groups
+- [x] Mastodon (followed + favourites)
+- [x] Reddit (subscribed + saved)
+- [x] X / Twitter (following + bookmarks + likes)
+- [x] Spotify (followed artists + liked tracks + saved podcasts)
+- [x] Setup page — single combined credential store (token OR OAuth per source, AES-GCM at rest)
 
 ## Phase 2 — Model & cluster
 - [x] Model each external entity once across all platform appearances
-- [ ] Heuristic clustering + LLM facet refinement against named anchors
-- [ ] Per-facet platform-need tracking
+- [x] Per-record kind taxonomy (`following` vs `consumable`)
+- [x] Heuristic clustering + LLM facet refinement against named anchors
+- [ ] Per-facet platform-need tracking (`facets.channels` is JSON-shaped; UI to edit not yet built)
 
 ## Phase 3 — Act
 - [ ] Export per-facet entity maps
@@ -22,5 +29,7 @@ is mechanical.
 - [ ] Re-import to detect drift
 
 ## Later
-- [ ] More importers (Mastodon, Reddit, Spotify)
+- [ ] More importers (Pocket, Wallabag, custom OPML/RSS for blogs/YouTube/etc.)
 - [ ] Visualise facet overlaps
+- [ ] Embedding-based clustering (upgrade from token-overlap union-find to cosine)
+- [ ] Wikidata-backed entity resolution

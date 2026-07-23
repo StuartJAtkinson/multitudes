@@ -60,12 +60,13 @@ async function processFolder(
     
     // Import the bookmark
     await query(
-      `INSERT INTO items (title, url, source_type, source_id, metadata, category_id)
-       VALUES ($1, $2, $3, $4, $5, $6)
+      `INSERT INTO items (title, url, source_type, source_id, metadata, category_id, kind)
+       VALUES ($1, $2, $3, $4, $5, $6, 'consumable')
        ON CONFLICT (source_type, source_id) DO UPDATE SET
          title = EXCLUDED.title,
          url = EXCLUDED.url,
          category_id = COALESCE(EXCLUDED.category_id, items.category_id),
+         kind = EXCLUDED.kind,
          updated_at = NOW()
        RETURNING id`,
       [

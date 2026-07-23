@@ -14,8 +14,6 @@ const {
   suggesting,
   toastMessage,
   toastType,
-  fetchFacets,
-  fetchUnassigned,
   fetchFacetEntities,
   refreshAll,
   createFacet,

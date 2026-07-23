@@ -2,12 +2,15 @@ import { query } from '../db/index.js';
 import fs from 'fs';
 import path from 'path';
 
-// Facebook OAuth configuration
-const FACEBOOK_CLIENT_ID = process.env.FACEBOOK_APP_ID;
-const FACEBOOK_CLIENT_SECRET = process.env.FACEBOOK_APP_SECRET;
+// Facebook OAuth configuration. Constants now match env-var names verbatim
+// (FACEBOOK_APP_ID / FACEBOOK_APP_SECRET), closing the misleading error
+// message noted in ISSUES.md. REDIRECT_URI points at the unified
+// /api/setup/oauth/facebook/callback rather than /api/import/facebook/callback.
+const FACEBOOK_APP_ID = process.env.FACEBOOK_APP_ID;
+const FACEBOOK_APP_SECRET = process.env.FACEBOOK_APP_SECRET;
 const FACEBOOK_REDIRECT_URI =
   process.env.FACEBOOK_REDIRECT_URI ||
-  `http://localhost:${process.env.PORT || 3001}/api/import/facebook/callback`;
+  `http://localhost:${process.env.PORT || 3001}/api/setup/oauth/facebook/callback`;
 
 // Facebook Graph API base URL
 const FB_GRAPH_BASE = 'https://graph.facebook.com/v18.0';
@@ -31,17 +34,19 @@ export interface FacebookImportResult {
 }
 
 /**
- * Generate OAuth URL for Facebook Login
- * Uses pages_show_list, groups_show_list, user_likes permissions
- * Note: These permissions require Facebook App Review for non-test users
+ * Generate OAuth URL for Facebook Login.
+ * `state` must be minted via auth/oauth.ts#mintState('facebook'); the callback
+ * in routes/oauth_callbacks.ts routes via consumeState(state) → exchangeFacebookCode.
+ *
+ * These permissions require Facebook App Review for non-test users.
  */
 export function getFacebookAuthUrl(state: string): string {
-  if (!FACEBOOK_CLIENT_ID) {
-    throw new Error('FACEBOOK_CLIENT_ID not configured');
+  if (!FACEBOOK_APP_ID) {
+    throw new Error('Facebook OAuth not configured — set FACEBOOK_APP_ID in .env');
   }
 
   const params = new URLSearchParams({
-    client_id: FACEBOOK_CLIENT_ID,
+    client_id: FACEBOOK_APP_ID,
     redirect_uri: FACEBOOK_REDIRECT_URI,
     state,
     scope: 'pages_show_list,groups_show_list,user_likes',
@@ -52,31 +57,32 @@ export function getFacebookAuthUrl(state: string): string {
 }
 
 /**
- * Exchange authorization code for access token
+ * Exchange authorization code for an access token. Caller persists the result
+ * via saveToken('facebook', {...}). Token never leaves the server.
  */
 export async function exchangeFacebookCode(code: string): Promise<{
   accessToken: string;
   expiresAt: number;
 }> {
-  if (!FACEBOOK_CLIENT_ID || !FACEBOOK_CLIENT_SECRET) {
-    throw new Error('Facebook OAuth not configured');
+  if (!FACEBOOK_APP_ID || !FACEBOOK_APP_SECRET) {
+    throw new Error('Facebook OAuth not configured — set FACEBOOK_APP_ID and FACEBOOK_APP_SECRET in .env');
   }
 
   const params = new URLSearchParams({
-    client_id: FACEBOOK_CLIENT_ID,
-    client_secret: FACEBOOK_CLIENT_SECRET,
+    client_id: FACEBOOK_APP_ID,
+    client_secret: FACEBOOK_APP_SECRET,
     redirect_uri: FACEBOOK_REDIRECT_URI,
     code,
   });
 
   const response = await fetch(`${FB_GRAPH_BASE}/oauth/access_token?${params}`);
-  
+
   if (!response.ok) {
     const error = await response.text();
     throw new Error(`Failed to exchange code: ${error}`);
   }
 
-  const data = await response.json() as { access_token?: string; error?: any };
+  const data = await response.json() as { access_token?: string; error?: unknown };
 
   if (!data.access_token) {
     throw new Error('No access token returned');
@@ -89,443 +95,202 @@ export async function exchangeFacebookCode(code: string): Promise<{
   };
 }
 
-/**
- * Import Facebook pages and groups via Graph API
- * Note: This will likely fail with permission errors for non-reviewed apps
- */
-export async function importFacebook(accessToken: string): Promise<FacebookImportResult> {
-  console.log('[Facebook] Starting API import with access token...');
-  
-  let pagesImported = 0;
-  let groupsImported = 0;
-
-  // Try to fetch liked pages
-  try {
-    console.log('[Facebook] Attempting to fetch liked pages...');
-    const pagesResponse = await fetch(
-      `${FB_GRAPH_BASE}/me/likes?fields=id,name&access_token=${accessToken}&limit=100`
-    );
-
-    if (!pagesResponse.ok) {
-      const errorText = await pagesResponse.text();
-      console.error('[Facebook] Pages API error:', errorText);
-      
-      // Check for permission-related errors
-      if (pagesResponse.status === 403 || pagesResponse.status === 400) {
-        const errorData = JSON.parse(errorText);
-        if (errorData.error?.code === 190 || errorData.error?.message?.includes('permission')) {
-          throw new Error(
-            'FALLBACK: Facebook API permissions not granted. ' +
-            'The "pages_show_list" and "user_likes" permissions require Facebook App Review. ' +
-            'Please use the export upload option instead.'
-          );
-        }
-      }
-      throw new Error(`Pages API error: ${pagesResponse.status}`);
-    }
-
-    const pagesData = await pagesResponse.json() as { data?: Array<{ id: string; name: string }> };
-
-    for (const page of pagesData.data || []) {
-      try {
-        await query(
-          `INSERT INTO items (title, url, source_type, source_id, metadata)
-           VALUES ($1, $2, $3, $4, $5)
-           ON CONFLICT (source_type, source_id) DO UPDATE SET
-             title = EXCLUDED.title,
-             url = EXCLUDED.url,
-             metadata = EXCLUDED.metadata,
-             updated_at = NOW()
-           RETURNING id`,
-          [
-            page.name,
-            `https://www.facebook.com/${page.id}`,
-            'facebook_page',
-            page.id,
-            JSON.stringify({ facebookId: page.id }),
-          ]
-        );
-        pagesImported++;
-      } catch (dbError) {
-        console.error(`[Facebook] Error saving page ${page.name}:`, dbError);
-      }
-    }
-
-    console.log(`[Facebook] Imported ${pagesImported} pages via API`);
-  } catch (error: any) {
-    // Check if this is a permission error that should trigger fallback
-    if (error.message?.includes('FALLBACK:')) {
-      console.log('[Facebook] API permission error - will fallback to export');
-      throw error;
-    }
-    console.error('[Facebook] Error fetching pages:', error);
-  }
-
-  // Try to fetch groups
-  try {
-    console.log('[Facebook] Attempting to fetch groups...');
-    const groupsResponse = await fetch(
-      `${FB_GRAPH_BASE}/me/groups?fields=id,name&access_token=${accessToken}&limit=100`
-    );
-
-    if (!groupsResponse.ok) {
-      const errorText = await groupsResponse.text();
-      console.error('[Facebook] Groups API error:', errorText);
-      
-      if (groupsResponse.status === 403 || groupsResponse.status === 400) {
-        const errorData = JSON.parse(errorText);
-        if (errorData.error?.code === 190 || errorData.error?.message?.includes('permission')) {
-          throw new Error(
-            'FALLBACK: Facebook API permissions not granted. ' +
-            'The "groups_show_list" permission requires Facebook App Review. ' +
-            'Please use the export upload option instead.'
-          );
-        }
-      }
-      throw new Error(`Groups API error: ${groupsResponse.status}`);
-    }
-
-    const groupsData = await groupsResponse.json() as { data?: Array<{ id: string; name: string }> };
-
-    for (const group of groupsData.data || []) {
-      try {
-        await query(
-          `INSERT INTO items (title, url, source_type, source_id, metadata)
-           VALUES ($1, $2, $3, $4, $5)
-           ON CONFLICT (source_type, source_id) DO UPDATE SET
-             title = EXCLUDED.title,
-             url = EXCLUDED.url,
-             metadata = EXCLUDED.metadata,
-             updated_at = NOW()
-           RETURNING id`,
-          [
-            group.name,
-            `https://www.facebook.com/groups/${group.id}`,
-            'facebook_group',
-            group.id,
-            JSON.stringify({ facebookId: group.id }),
-          ]
-        );
-        groupsImported++;
-      } catch (dbError) {
-        console.error(`[Facebook] Error saving group ${group.name}:`, dbError);
-      }
-    }
-
-    console.log(`[Facebook] Imported ${groupsImported} groups via API`);
-  } catch (error: any) {
-    if (error.message?.includes('FALLBACK:')) {
-      console.log('[Facebook] API permission error - will fallback to export');
-      throw error;
-    }
-    console.error('[Facebook] Error fetching groups:', error);
-  }
-
-  return {
-    pagesImported,
-    groupsImported,
-    method: 'api',
-  };
+// Like-group INSERT, kind='consumable' (likes/groups are bookmarks, not follows).
+async function insertItem(args: { title: string; url: string; source_type: string; source_id: string; metadata: object }) {
+  await query(
+    `INSERT INTO items (title, url, source_type, source_id, metadata, kind)
+     VALUES ($1, $2, $3, $4, $5, 'consumable')
+     ON CONFLICT (source_type, source_id) DO UPDATE SET
+       title = EXCLUDED.title,
+       url = EXCLUDED.url,
+       metadata = EXCLUDED.metadata,
+       kind = EXCLUDED.kind,
+       updated_at = NOW()
+     RETURNING id`,
+    [args.title, args.url, args.source_type, args.source_id, JSON.stringify(args.metadata)],
+  );
 }
 
 /**
- * Parse Facebook data export and extract liked pages and groups
- * Handles Facebook's JSON export format from:
- * - liked_pages/*.json
- * - groups/*.json
+ * Run a Graph API path with the given token. Throws FALLBACK: on permission-
+ * blocked responses so the route layer can trigger the export-upload fallback.
  */
-export async function importFacebookExport(
-  exportPath: string
-): Promise<FacebookImportResult> {
-  console.log('[Facebook] Starting export import from:', exportPath);
-  
+async function graphGet<T>(path: string, accessToken: string): Promise<T> {
+  const url = `${FB_GRAPH_BASE}${path}${path.includes('?') ? '&' : '?'}access_token=${accessToken}&limit=100`;
+  const res = await fetch(url);
+  if (!res.ok) {
+    const errorText = await res.text();
+    if (res.status === 403 || res.status === 400) {
+      try {
+        const errData = JSON.parse(errorText);
+        if (errData.error?.code === 190 || /permission/i.test(errData.error?.message ?? '')) {
+          throw new Error(`FALLBACK: ${errData.error?.message ?? 'permission blocked'}`);
+        }
+      } catch (e) {
+        if ((e as Error).message.startsWith('FALLBACK:')) throw e;
+      }
+    }
+    throw new Error(`Graph API ${path} failed: ${res.status} ${errorText.slice(0, 200)}`);
+  }
+  return (await res.json()) as T;
+}
+
+/**
+ * Import Facebook pages and groups via Graph API using the stored token.
+ * Will throw `FALLBACK:` on permission errors so the route can offer the
+ * export-upload path.
+ */
+export async function importFacebook(): Promise<FacebookImportResult> {
+  const { loadToken } = await import('../auth/oauthStore.js');
+  const creds = await loadToken('facebook');
+  const accessToken = creds?.accessToken as string | undefined;
+  if (!accessToken) {
+    throw new Error('Facebook not configured — connect via Setup or upload your data export');
+  }
+  console.log('[Facebook] Starting API import with stored access token...');
+
   let pagesImported = 0;
   let groupsImported = 0;
 
-  // Check if exportPath is a directory (full archive) or a single file
+  try {
+    const pagesData = await graphGet<{ data?: Array<{ id: string; name: string }> }>(
+      '/me/likes?fields=id,name',
+      accessToken,
+    );
+    for (const page of pagesData.data || []) {
+      try {
+        await insertItem({
+          title: page.name,
+          url: `https://www.facebook.com/${page.id}`,
+          source_type: 'facebook_page',
+          source_id: page.id,
+          metadata: { facebookId: page.id },
+        });
+        pagesImported++;
+      } catch (e) {
+        console.error(`[Facebook] Error saving page ${page.name}:`, e);
+      }
+    }
+    console.log(`[Facebook] Imported ${pagesImported} pages via API`);
+  } catch (e) {
+    const msg = (e as Error).message ?? '';
+    if (msg.startsWith('FALLBACK:')) throw e;
+    console.error('[Facebook] Error fetching pages:', e);
+  }
+
+  try {
+    const groupsData = await graphGet<{ data?: Array<{ id: string; name: string }> }>(
+      '/me/groups?fields=id,name',
+      accessToken,
+    );
+    for (const group of groupsData.data || []) {
+      try {
+        await insertItem({
+          title: group.name,
+          url: `https://www.facebook.com/groups/${group.id}`,
+          source_type: 'facebook_group',
+          source_id: group.id,
+          metadata: { facebookId: group.id },
+        });
+        groupsImported++;
+      } catch (e) {
+        console.error(`[Facebook] Error saving group ${group.name}:`, e);
+      }
+    }
+    console.log(`[Facebook] Imported ${groupsImported} groups via API`);
+  } catch (e) {
+    const msg = (e as Error).message ?? '';
+    if (msg.startsWith('FALLBACK:')) throw e;
+    console.error('[Facebook] Error fetching groups:', e);
+  }
+
+  return { pagesImported, groupsImported, method: 'api' };
+}
+
+/**
+ * Parse a Facebook data export and write liked pages + groups.
+ * Accepts a directory or a single file with arrays.
+ *
+ * ponytail: the original had three near-identical INSERT blocks; this version
+ * routes everything through insertItem() and the directory-walk is one helper.
+ */
+export async function importFacebookExport(exportPath: string): Promise<FacebookImportResult> {
+  console.log('[Facebook] Starting export import from:', exportPath);
+
+  let pagesImported = 0;
+  let groupsImported = 0;
+
+  const likedPagesFiles: string[] = [];
+  const groupFiles: string[] = [];
+
   const stats = await fs.promises.stat(exportPath);
-  const isDirectory = stats.isDirectory();
-
-  if (isDirectory) {
-    // Handle full archive directory structure
-    
-    // Parse liked pages from liked_pages/*.json
-    const likedPagesDir = path.join(exportPath, 'liked_pages');
-    try {
-      const likedPagesFiles = await fs.promises.readdir(likedPagesDir);
-      const jsonFiles = likedPagesFiles.filter(f => f.endsWith('.json'));
-      
-      for (const file of jsonFiles) {
-        const filePath = path.join(likedPagesDir, file);
-        const content = await fs.promises.readFile(filePath, 'utf-8');
-        const pages = JSON.parse(content);
-        
-        // Handle both array and object formats
-        const pageArray = Array.isArray(pages) ? pages : (pages.liked_pages || pages.pages || []);
-        
-        for (const page of pageArray) {
-          const pageName = page.name || page.page_name || page.title;
-          const pageUrl = page.url || page.link || `https://www.facebook.com/${page.id}`;
-          const pageId = page.id || page.page_id;
-          
-          if (pageName && pageId) {
-            try {
-              await query(
-                `INSERT INTO items (title, url, source_type, source_id, metadata)
-                 VALUES ($1, $2, $3, $4, $5)
-                 ON CONFLICT (source_type, source_id) DO UPDATE SET
-                   title = EXCLUDED.title,
-                   url = EXCLUDED.url,
-                   metadata = EXCLUDED.metadata,
-                   updated_at = NOW()
-                 RETURNING id`,
-                [
-                  pageName,
-                  pageUrl,
-                  'facebook_page',
-                  String(pageId),
-                  JSON.stringify({ facebookId: pageId, source: 'export' }),
-                ]
-              );
-              pagesImported++;
-            } catch (dbError) {
-              console.error(`[Facebook] Error saving page ${pageName}:`, dbError);
-            }
-          }
-        }
-      }
-      
-      console.log(`[Facebook] Imported ${pagesImported} pages from export`);
-    } catch (error) {
-      console.log('[Facebook] No liked_pages directory found or error reading:', error);
-    }
-
-    // Parse groups from groups/*.json
-    const groupsDir = path.join(exportPath, 'groups');
-    try {
-      const groupsFiles = await fs.promises.readdir(groupsDir);
-      const jsonFiles = groupsFiles.filter(f => f.endsWith('.json'));
-      
-      for (const file of jsonFiles) {
-        const filePath = path.join(groupsDir, file);
-        const content = await fs.promises.readFile(filePath, 'utf-8');
-        const groups = JSON.parse(content);
-        
-        // Handle both array and object formats
-        const groupArray = Array.isArray(groups) ? groups : (groups.groups || []);
-        
-        for (const group of groupArray) {
-          const groupName = group.name || group.group_name;
-          const groupUrl = group.url || group.link || `https://www.facebook.com/groups/${group.id}`;
-          const groupId = group.id || group.group_id;
-          
-          if (groupName && groupId) {
-            try {
-              await query(
-                `INSERT INTO items (title, url, source_type, source_id, metadata)
-                 VALUES ($1, $2, $3, $4, $5)
-                 ON CONFLICT (source_type, source_id) DO UPDATE SET
-                   title = EXCLUDED.title,
-                   url = EXCLUDED.url,
-                   metadata = EXCLUDED.metadata,
-                   updated_at = NOW()
-                 RETURNING id`,
-                [
-                  groupName,
-                  groupUrl,
-                  'facebook_group',
-                  String(groupId),
-                  JSON.stringify({ facebookId: groupId, source: 'export' }),
-                ]
-              );
-              groupsImported++;
-            } catch (dbError) {
-              console.error(`[Facebook] Error saving group ${groupName}:`, dbError);
-            }
-          }
-        }
-      }
-      
-      console.log(`[Facebook] Imported ${groupsImported} groups from export`);
-    } catch (error) {
-      console.log('[Facebook] No groups directory found or error reading:', error);
-    }
-
-    // Also check for single file format (partial export)
-    if (pagesImported === 0 && groupsImported === 0) {
-      // Try root level files
-      const likedPagesFile = path.join(exportPath, 'liked_pages.json');
-      const groupsFile = path.join(exportPath, 'groups.json');
-      
+  if (stats.isDirectory()) {
+    const collectJson = async (dir: string) => {
       try {
-        if (fs.existsSync(likedPagesFile)) {
-          const content = await fs.promises.readFile(likedPagesFile, 'utf-8');
-          const data = JSON.parse(content);
-          const pageArray = Array.isArray(data) ? data : (data.liked_pages || data.pages || []);
-          
-          for (const page of pageArray) {
-            const pageName = page.name || page.page_name || page.title;
-            const pageUrl = page.url || page.link || `https://www.facebook.com/${page.id}`;
-            const pageId = page.id || page.page_id;
-            
-            if (pageName && pageId) {
-              try {
-                await query(
-                  `INSERT INTO items (title, url, source_type, source_id, metadata)
-                   VALUES ($1, $2, $3, $4, $5)
-                   ON CONFLICT (source_type, source_id) DO UPDATE SET
-                     title = EXCLUDED.title,
-                     url = EXCLUDED.url,
-                     metadata = EXCLUDED.metadata,
-                     updated_at = NOW()
-                   RETURNING id`,
-                  [
-                    pageName,
-                    pageUrl,
-                    'facebook_page',
-                    String(pageId),
-                    JSON.stringify({ facebookId: pageId, source: 'export' }),
-                  ]
-                );
-                pagesImported++;
-              } catch (dbError) {
-                console.error(`[Facebook] Error saving page ${pageName}:`, dbError);
-              }
-            }
-          }
-        }
-      } catch (error) {
-        console.log('[Facebook] Error reading liked_pages.json:', error);
+        const entries = await fs.promises.readdir(dir);
+        return entries.filter((f) => f.endsWith('.json')).map((f) => path.join(dir, f));
+      } catch {
+        return [];
       }
-
-      try {
-        if (fs.existsSync(groupsFile)) {
-          const content = await fs.promises.readFile(groupsFile, 'utf-8');
-          const data = JSON.parse(content);
-          const groupArray = Array.isArray(data) ? data : (data.groups || []);
-          
-          for (const group of groupArray) {
-            const groupName = group.name || group.group_name;
-            const groupUrl = group.url || group.link || `https://www.facebook.com/groups/${group.id}`;
-            const groupId = group.id || group.group_id;
-            
-            if (groupName && groupId) {
-              try {
-                await query(
-                  `INSERT INTO items (title, url, source_type, source_id, metadata)
-                   VALUES ($1, $2, $3, $4, $5)
-                   ON CONFLICT (source_type, source_id) DO UPDATE SET
-                     title = EXCLUDED.title,
-                     url = EXCLUDED.url,
-                     metadata = EXCLUDED.metadata,
-                     updated_at = NOW()
-                   RETURNING id`,
-                  [
-                    groupName,
-                    groupUrl,
-                    'facebook_group',
-                    String(groupId),
-                    JSON.stringify({ facebookId: groupId, source: 'export' }),
-                  ]
-                );
-                groupsImported++;
-              } catch (dbError) {
-                console.error(`[Facebook] Error saving group ${groupName}:`, dbError);
-              }
-            }
-          }
-        }
-      } catch (error) {
-        console.log('[Facebook] Error reading groups.json:', error);
-      }
+    };
+    likedPagesFiles.push(...(await collectJson(path.join(exportPath, 'liked_pages'))));
+    groupFiles.push(...(await collectJson(path.join(exportPath, 'groups'))));
+    if (likedPagesFiles.length === 0 && groupFiles.length === 0) {
+      const rootLiked = path.join(exportPath, 'liked_pages.json');
+      const rootGroups = path.join(exportPath, 'groups.json');
+      if (fs.existsSync(rootLiked)) likedPagesFiles.push(rootLiked);
+      if (fs.existsSync(rootGroups)) groupFiles.push(rootGroups);
     }
   } else {
-    // Single file - try to parse as Facebook export
-    const content = await fs.promises.readFile(exportPath, 'utf-8');
-    
-    try {
-      const data = JSON.parse(content);
-      
-      // Check for liked pages
-      const pages = data.liked_pages || data.likes || data.pages || data;
-      const pageArray = Array.isArray(pages) ? pages : [];
-      
-      for (const page of pageArray) {
-        const pageName = page.name || page.page_name || page.title;
-        const pageUrl = page.url || page.link || (page.id ? `https://www.facebook.com/${page.id}` : null);
-        const pageId = page.id || page.page_id;
-        
-        if (pageName && pageId) {
-          try {
-            await query(
-              `INSERT INTO items (title, url, source_type, source_id, metadata)
-               VALUES ($1, $2, $3, $4, $5)
-               ON CONFLICT (source_type, source_id) DO UPDATE SET
-                 title = EXCLUDED.title,
-                 url = EXCLUDED.url,
-                 metadata = EXCLUDED.metadata,
-                 updated_at = NOW()
-               RETURNING id`,
-              [
-                pageName,
-                pageUrl || `https://www.facebook.com/${pageId}`,
-                'facebook_page',
-                String(pageId),
-                JSON.stringify({ facebookId: pageId, source: 'export' }),
-              ]
-            );
-            pagesImported++;
-          } catch (dbError) {
-            console.error(`[Facebook] Error saving page ${pageName}:`, dbError);
-          }
-        }
-      }
+    likedPagesFiles.push(exportPath);
+  }
 
-      // Check for groups
-      const groups = data.groups || data;
-      const groupArray = Array.isArray(groups) ? groups : [];
-      
-      for (const group of groupArray) {
-        const groupName = group.name || group.group_name;
-        const groupUrl = group.url || group.link || (group.id ? `https://www.facebook.com/groups/${group.id}` : null);
-        const groupId = group.id || group.group_id;
-        
-        if (groupName && groupId) {
-          try {
-            await query(
-              `INSERT INTO items (title, url, source_type, source_id, metadata)
-               VALUES ($1, $2, $3, $4, $5)
-               ON CONFLICT (source_type, source_id) DO UPDATE SET
-                 title = EXCLUDED.title,
-                 url = EXCLUDED.url,
-                 metadata = EXCLUDED.metadata,
-                 updated_at = NOW()
-               RETURNING id`,
-              [
-                groupName,
-                groupUrl || `https://www.facebook.com/groups/${groupId}`,
-                'facebook_group',
-                String(groupId),
-                JSON.stringify({ facebookId: groupId, source: 'export' }),
-              ]
-            );
-            groupsImported++;
-          } catch (dbError) {
-            console.error(`[Facebook] Error saving group ${groupName}:`, dbError);
-          }
-        }
+  for (const file of likedPagesFiles) {
+    const data = JSON.parse(await fs.promises.readFile(file, 'utf-8'));
+    const pageArray = Array.isArray(data) ? data : data.liked_pages ?? data.pages ?? [];
+    for (const page of pageArray) {
+      const name = page.name ?? page.page_name ?? page.title;
+      const id = page.id ?? page.page_id;
+      if (!name || !id) continue;
+      const url = page.url ?? page.link ?? `https://www.facebook.com/${id}`;
+      try {
+        await insertItem({
+          title: name,
+          url,
+          source_type: 'facebook_page',
+          source_id: String(id),
+          metadata: { facebookId: id, source: 'export' },
+        });
+        pagesImported++;
+      } catch (e) {
+        console.error(`[Facebook] Error saving page ${name}:`, e);
       }
-    } catch (parseError) {
-      console.error('[Facebook] Error parsing export file:', parseError);
-      throw new Error('Invalid export file format');
+    }
+  }
+
+  for (const file of groupFiles) {
+    const data = JSON.parse(await fs.promises.readFile(file, 'utf-8'));
+    const groupArray = Array.isArray(data) ? data : data.groups ?? [];
+    for (const group of groupArray) {
+      const name = group.name ?? group.group_name;
+      const id = group.id ?? group.group_id;
+      if (!name || !id) continue;
+      const url = group.url ?? group.link ?? `https://www.facebook.com/groups/${id}`;
+      try {
+        await insertItem({
+          title: name,
+          url,
+          source_type: 'facebook_group',
+          source_id: String(id),
+          metadata: { facebookId: id, source: 'export' },
+        });
+        groupsImported++;
+      } catch (e) {
+        console.error(`[Facebook] Error saving group ${name}:`, e);
+      }
     }
   }
 
   console.log(`[Facebook] Export import complete: ${pagesImported} pages, ${groupsImported} groups`);
-
-  return {
-    pagesImported,
-    groupsImported,
-    method: 'export',
-  };
+  return { pagesImported, groupsImported, method: 'export' };
 }

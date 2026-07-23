@@ -182,90 +182,74 @@ function triggerDownload(blob: Blob, filename: string): void {
 }
 
 // ==================
-// Import API
+// Import API (arg-less — credentials live in oauth_tokens)
 // ==================
 
-/**
- * Import GitHub starred repositories
- * Requires a GitHub personal access token
- */
-export async function importGitHub(token: string): Promise<ApiResponse<{ success: boolean; imported: number; message: string }>> {
-  return fetchApi<{ success: boolean; imported: number; message: string }>('/import/github', {
-    method: 'POST',
-    body: JSON.stringify({ token }),
-  });
+export async function importGitHub(): Promise<ApiResponse<{ success: boolean; imported: number; message: string }>> {
+  return fetchApi<{ success: boolean; imported: number; message: string }>('/import/github', { method: 'POST' });
 }
 
-/**
- * Import Chrome bookmarks from a parsed JSON file
- * Expects the bookmarks object structure from Chrome's export
- */
-export async function importChrome(bookmarks: unknown): Promise<ApiResponse<{ success: boolean; imported: number; message: string }>> {
-  return fetchApi<{ success: boolean; imported: number; message: string }>('/import/chrome', {
-    method: 'POST',
-    body: JSON.stringify(bookmarks),
-  });
+export async function importChrome(): Promise<ApiResponse<{ success: boolean; imported: number; message: string }>> {
+  return fetchApi<{ success: boolean; imported: number; message: string }>('/import/chrome', { method: 'POST' });
 }
 
-/**
- * Import Bluesky posts (bookmarks)
- * Requires a Bluesky handle and app password
- */
-export async function importBluesky(handle: string, appPassword: string): Promise<ApiResponse<{ success: boolean; imported: number; message: string }>> {
-  return fetchApi<{ success: boolean; imported: number; message: string }>('/import/bluesky', {
-    method: 'POST',
-    body: JSON.stringify({ handle, appPassword }),
-  });
+export async function importBluesky(): Promise<ApiResponse<{ success: boolean; imported: number; message: string }>> {
+  return fetchApi<{ success: boolean; imported: number; message: string }>('/import/bluesky', { method: 'POST' });
 }
 
-/**
- * Check GitHub API rate limit status
- */
-export async function getRateLimitStatus(token: string): Promise<ApiResponse<{ limit: number; remaining: number; reset: number }>> {
-  return fetchApi<{ limit: number; remaining: number; reset: number }>(`/import/rate-limit?token=${encodeURIComponent(token)}`);
+export async function importYouTube(): Promise<ApiResponse<{ success: boolean; imported: number; message: string }>> {
+  return fetchApi<{ success: boolean; imported: number; message: string }>('/import/youtube/import', { method: 'POST' });
 }
 
-/**
- * Get YouTube OAuth authorization URL
- */
-export async function startYouTubeOAuth(): Promise<ApiResponse<{ authUrl: string }>> {
-  return fetchApi<{ authUrl: string }>('/import/youtube/start');
-}
-
-/**
- * Import YouTube subscriptions using stored refresh token
- */
-export async function importYouTube(refreshToken: string): Promise<ApiResponse<{ success: boolean; imported: number; message: string }>> {
-  return fetchApi<{ success: boolean; imported: number; message: string }>('/import/youtube/import', {
-    method: 'POST',
-    body: JSON.stringify({ refreshToken }),
-  });
-}
-
-/**
- * Check YouTube API quota status
- */
-export async function getYouTubeQuotaStatus(refreshToken: string): Promise<ApiResponse<{ allowed: boolean; reason?: string; message?: string }>> {
-  return fetchApi<{ allowed: boolean; reason?: string; message?: string }>(`/import/youtube/status?refreshToken=${encodeURIComponent(refreshToken)}`);
-}
-
-/**
- * Get Facebook OAuth authorization URL
- * Note: This will likely fail due to App Review requirements
- */
-export async function startFacebookOAuth(): Promise<ApiResponse<{ authUrl: string }>> {
-  return fetchApi<{ authUrl: string }>('/import/facebook/start');
-}
-
-/**
- * Import Facebook data from a JSON export file
- * Accepts parsed Facebook export JSON (liked_pages, groups)
- */
-export async function importFacebookExport(exportData: unknown): Promise<ApiResponse<{ success: boolean; imported: number; pagesImported: number; groupsImported: number; method: string; message: string }>> {
+export async function importFacebookExport(): Promise<ApiResponse<{ success: boolean; imported: number; pagesImported: number; groupsImported: number; method: string; message: string }>> {
+  // Uploads the JSON body provided. Most callers will go through the Setup card
+  // for the upload-after-fallback case (Facebook API is permission-blocked for
+  // most non-reviewed apps).
   return fetchApi<{ success: boolean; imported: number; pagesImported: number; groupsImported: number; method: string; message: string }>('/import/facebook/upload', {
     method: 'POST',
-    body: JSON.stringify(exportData),
+    body: JSON.stringify({}),
   });
+}
+
+// ==================
+// Setup API
+// ==================
+
+export interface SetupSource {
+  id: string;
+  label: string;
+  kind: 'token' | 'oauth';
+  help: string;
+  helpUrl?: string;
+}
+
+export interface SetupStatus {
+  configured: string[];
+  last_import: Record<string, string | null>;
+  sources: SetupSource[];
+}
+
+export async function getSetupStatus(): Promise<ApiResponse<SetupStatus>> {
+  return fetchApi<SetupStatus>('/setup/status');
+}
+
+export async function saveSetupCredentials(source: string, payload: Record<string, unknown>): Promise<ApiResponse<{ ok: boolean }>> {
+  return fetchApi<{ ok: boolean }>(`/setup/credentials/${source}`, {
+    method: 'POST',
+    body: JSON.stringify(payload),
+  });
+}
+
+export async function clearSetupCredentials(source: string): Promise<ApiResponse<{ ok: boolean }>> {
+  return fetchApi<{ ok: boolean }>(`/setup/credentials/${source}`, { method: 'DELETE' });
+}
+
+export async function testSetupSource(source: string): Promise<ApiResponse<{ ok: boolean | string; error?: string }>> {
+  return fetchApi<{ ok: boolean | string; error?: string }>(`/setup/test/${source}`, { method: 'POST' });
+}
+
+export async function startSetupOAuth(source: string): Promise<ApiResponse<{ authUrl: string }>> {
+  return fetchApi<{ authUrl: string }>(`/setup/oauth/${source}/start`);
 }
 
 // ==================

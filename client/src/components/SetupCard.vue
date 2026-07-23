@@ -1,0 +1,286 @@
+<script setup lang="ts">
+import { ref, computed } from 'vue';
+import { useSetup, iconForSource } from '../composables/useSetup';
+import { useToast } from '../composables/useToast';
+import type { SetupSource } from '../api';
+
+const props = defineProps<{ source: SetupSource }>();
+const emit = defineEmits<{ (e: 'changed'): void }>();
+
+const setup = useSetup();
+const toast = useToast();
+
+// Token sources: what input to render. Bluesky needs 2 fields (handle +
+// password), Mastodon needs 2 (instance + token), others need 1 (token / file).
+type Field = { key: string; label: string; type: 'text' | 'password' | 'file'; placeholder?: string };
+
+const tokenFields = computed<Field[]>(() => {
+  switch (props.source.id) {
+    case 'github':
+      return [{ key: 'token', label: 'Personal access token', type: 'password', placeholder: 'ghp_…' }];
+    case 'bluesky':
+      return [
+        { key: 'handle', label: 'Handle', type: 'text', placeholder: 'you.bsky.social' },
+        { key: 'appPassword', label: 'App password', type: 'password' },
+      ];
+    case 'mastodon':
+      return [
+        { key: 'instance', label: 'Instance URL', type: 'text', placeholder: 'https://mastodon.social' },
+        { key: 'accessToken', label: 'Access token', type: 'password' },
+      ];
+    default:
+      return [{ key: 'token', label: 'Token', type: 'password' }];
+  }
+});
+
+const fieldValues = ref<Record<string, string>>({});
+const testing = ref(false);
+const lastTestResult = ref<string | null>(null);
+
+const configured = computed(() => setup.isConfigured(props.source.id));
+
+async function save() {
+  if (props.source.kind !== 'token') return;
+  // For chrome, "saving" means "browse for the bookmarks file". The Setup
+  // card doesn't ingest it — that's still a separate action on the imports
+  // page; here we just acknowledge the file is selected. ponytail: chrome's
+  // credential store for the JSON is intentionally trivial.
+  if (props.source.id === 'chrome') {
+    toast.showToast('Chrome uploads via the existing import flow; the file picker still lives there', 'success');
+    return;
+  }
+  const missing = tokenFields.value.filter((f) => !fieldValues.value[f.key]);
+  if (missing.length) {
+    toast.showToast(`Missing: ${missing.map((f) => f.label).join(', ')}`, 'error');
+    return;
+  }
+  const ok = await setup.save(props.source.id, { ...fieldValues.value });
+  if (ok) {
+    fieldValues.value = {};
+    toast.showToast(`${props.source.label} credentials saved`, 'success');
+    emit('changed');
+  } else {
+    toast.showToast(`Failed to save ${props.source.label}`, 'error');
+  }
+}
+
+async function clear() {
+  if (!confirm(`Forget ${props.source.label} credentials?`)) return;
+  const ok = await setup.clear(props.source.id);
+  if (ok) {
+    toast.showToast(`${props.source.label} cleared`, 'success');
+    emit('changed');
+  } else {
+    toast.showToast(`Failed to clear ${props.source.label}`, 'error');
+  }
+}
+
+async function test() {
+  testing.value = true;
+  lastTestResult.value = null;
+  try {
+    const msg = await setup.test(props.source.id);
+    lastTestResult.value = msg;
+    toast.showToast(msg.startsWith('OK') || msg === 'Configured' ? `${props.source.label}: OK` : `${props.source.label}: ${msg}`, msg.startsWith('OK') || msg === 'Configured' ? 'success' : 'error');
+  } finally {
+    testing.value = false;
+  }
+}
+
+async function connect() {
+  try {
+    await setup.connectOAuth(props.source.id);
+  } catch (e) {
+    toast.showToast((e as Error).message, 'error');
+  }
+}
+
+function lastImportLabel(): string | null {
+  // Map source.id -> first source_type the connector writes (the dominant one).
+  const map: Record<string, string> = {
+    github: 'github_star',
+    bluesky: 'bluesky_follow',
+    youtube: 'youtube_subscription',
+    youtube_watchlater: 'youtube_watchlater',
+    facebook: 'facebook_page',
+    mastodon: 'mastodon_follow',
+    reddit: 'reddit_subreddit',
+    x: 'x_follow',
+    spotify: 'spotify_artist',
+    chrome: 'chrome_bookmark',
+  };
+  const last = setup.status.value?.last_import?.[map[props.source.id] ?? ''];
+  if (!last) return null;
+  const d = new Date(last);
+  const days = Math.floor((Date.now() - d.getTime()) / 86400000);
+  if (days === 0) return 'imported today';
+  if (days === 1) return 'imported 1d ago';
+  return `imported ${days}d ago`;
+}
+</script>
+
+<template>
+  <div class="setup-card">
+    <header class="setup-card-header">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor">
+        <path :d="iconForSource(source)" />
+      </svg>
+      <h3>{{ source.label }}</h3>
+      <span class="status-pill" :class="{ ok: configured, none: !configured }">
+        {{ configured ? 'configured' : 'not configured' }}
+      </span>
+    </header>
+
+    <p class="help">
+      {{ source.help }}
+      <a v-if="source.helpUrl" :href="source.helpUrl" target="_blank" rel="noreferrer">more info</a>
+    </p>
+
+    <!-- Token-kind source: save fields or connect -->
+    <template v-if="source.kind === 'token' && source.id !== 'chrome'">
+      <div class="fields">
+        <label v-for="field in tokenFields" :key="field.key">
+          <span>{{ field.label }}</span>
+          <input
+            v-model="fieldValues[field.key]"
+            :type="field.type"
+            :placeholder="field.placeholder ?? ''"
+          />
+        </label>
+      </div>
+      <div class="actions">
+        <button class="primary" @click="save">Save</button>
+        <button v-if="configured" @click="test" :disabled="testing">{{ testing ? 'Testing…' : 'Test' }}</button>
+        <button v-if="configured" class="danger" @click="clear">Clear</button>
+      </div>
+    </template>
+
+    <!-- Chrome: the import flow is unchanged (file upload). Just link to it. -->
+    <template v-else-if="source.id === 'chrome'">
+      <div class="actions">
+        <button class="primary" disabled>Upload via existing flow</button>
+      </div>
+    </template>
+
+    <!-- OAuth-kind source -->
+    <template v-else>
+      <div class="actions">
+        <button v-if="!configured" class="primary" @click="connect">Connect</button>
+        <template v-else>
+          <button @click="test" :disabled="testing">{{ testing ? 'Testing…' : 'Test' }}</button>
+          <button class="danger" @click="clear">Disconnect</button>
+        </template>
+      </div>
+    </template>
+
+    <footer v-if="lastImportLabel()" class="last-import">{{ lastImportLabel() }}</footer>
+    <footer v-else-if="lastTestResult" class="last-import">{{ lastTestResult }}</footer>
+  </div>
+</template>
+
+<style scoped>
+.setup-card {
+  background: #fff;
+  border: 1px solid #e5e5e5;
+  border-radius: 12px;
+  padding: 20px 22px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.setup-card-header {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.setup-card-header h3 {
+  font-family: 'Georgia', serif;
+  font-weight: 400;
+  font-size: 1.05rem;
+  margin: 0;
+  flex: 1;
+}
+.status-pill {
+  font-size: 0.7rem;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  padding: 4px 10px;
+  border-radius: 999px;
+}
+.status-pill.ok {
+  background: #e6f5ea;
+  color: #1e7a3a;
+}
+.status-pill.none {
+  background: #f1f1f1;
+  color: #666;
+}
+.help {
+  margin: 0;
+  font-size: 0.875rem;
+  color: #555;
+}
+.help a {
+  margin-left: 6px;
+  color: #2563eb;
+}
+.fields {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.fields label {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 0.8rem;
+  color: #555;
+}
+.fields input {
+  padding: 8px 10px;
+  border: 1px solid #ced4da;
+  border-radius: 6px;
+  font: inherit;
+  font-size: 0.875rem;
+}
+.actions {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+.actions button {
+  padding: 6px 12px;
+  border: 1px solid #ced4da;
+  border-radius: 6px;
+  background: #fff;
+  cursor: pointer;
+  font-size: 0.875rem;
+}
+.actions button:hover:not(:disabled) {
+  background: #f8f8f8;
+}
+.actions button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+.actions button.primary {
+  background: #1a1a1a;
+  color: #fff;
+  border-color: #1a1a1a;
+}
+.actions button.primary:hover:not(:disabled) {
+  background: #333;
+}
+.actions button.danger {
+  color: #dc2626;
+  border-color: #dc2626;
+}
+.actions button.danger:hover:not(:disabled) {
+  background: #fef2f2;
+}
+.last-import {
+  margin: 0;
+  font-size: 0.75rem;
+  color: #888;
+}
+</style>

@@ -1,5 +1,6 @@
 import { Octokit } from 'octokit';
 import { query } from '../db/index.js';
+import { loadToken } from '../auth/oauthStore.js';
 
 export interface GitHubRepo {
   id: number;
@@ -13,7 +14,15 @@ export interface GitHubRepo {
   updated_at: string | null;
 }
 
-export async function importStars(token: string): Promise<number> {
+// Reads the stored PAT (set via POST /api/setup/credentials/github) and pulls
+// the authenticated user's starred repos. Stars are subscriptions → kind='following'.
+export async function importStars(): Promise<number> {
+  const creds = await loadToken('github');
+  const token = creds?.token;
+  if (typeof token !== 'string' || !token) {
+    throw new Error('GitHub not configured — save a token in Setup first');
+  }
+
   const octokit = new Octokit({
     auth: token,
     throttle: {
@@ -29,23 +38,24 @@ export async function importStars(token: string): Promise<number> {
   });
 
   let imported = 0;
-  
+
   for await (const response of octokit.paginate.iterator(
     octokit.rest.activity.listReposStarredByAuthenticatedUser,
     { per_page: 100 }
   )) {
     const repos: GitHubRepo[] = response.data;
-    
+
     for (const repo of repos) {
       try {
         await query(
-          `INSERT INTO items (title, url, source_type, source_id, description, metadata)
-           VALUES ($1, $2, $3, $4, $5, $6)
+          `INSERT INTO items (title, url, source_type, source_id, description, metadata, kind)
+           VALUES ($1, $2, $3, $4, $5, $6, 'following')
            ON CONFLICT (source_type, source_id) DO UPDATE SET
              title = EXCLUDED.title,
              url = EXCLUDED.url,
              description = EXCLUDED.description,
              metadata = EXCLUDED.metadata,
+             kind = EXCLUDED.kind,
              updated_at = NOW()
            RETURNING id`,
           [
@@ -69,18 +79,18 @@ export async function importStars(token: string): Promise<number> {
       }
     }
   }
-  
+
   return imported;
 }
 
 export async function getRateLimitStatus(token: string) {
   const octokit = new Octokit({ auth: token });
-  
+
   const [rateLimit, coreRate] = await Promise.all([
     octokit.rest.rateLimit.get(),
     octokit.request('GET /rate_limit'),
   ]);
-  
+
   return {
     limit: rateLimit.data.resources.core.limit,
     remaining: rateLimit.data.resources.core.remaining,

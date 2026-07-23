@@ -11,7 +11,12 @@ A personal homelab tool that ingests digital footprint — favourites, bookmarks
    - GitHub stars
    - Bluesky follows
    - YouTube subscriptions
+   - YouTube Watch Later + saved playlists
    - Facebook pages/groups
+   - Mastodon (followed accounts + favourites)
+   - Reddit (subscribed subreddits + saved posts)
+   - X / Twitter (following + bookmarks + likes)
+   - Spotify (followed artists + liked tracks + saved podcasts)
 2. **Models** each external thing once across all its platform appearances (a band on github + youtube + bandcamp is one entity).
 3. **Suggests** a facet assignment per entity via heuristic clustering + LLM refinement, with your named facets as anchors.
 4. **Tracks** per-facet platform needs (e.g. academic facet doesn't need Instagram; business facet doesn't need ResearchGate) so the eventual account-split is pre-planned.
@@ -30,24 +35,60 @@ Read-only against the source platforms. Nothing posts, syncs, or writes back. Mu
 npm install
 npm run db:migrate        # create/update schema
 npm run db:backfill       # one-time: link existing items to entities
-npm run dev               # start API on :3001
+npm run dev               # start API on http://localhost:3001
 # in another terminal:
-cd client && npm install && npm run dev   # start UI on :5173
+cd client && npm install && npm run dev   # start UI on http://localhost:5173
 ```
 
+Open http://localhost:5173, click the cog icon (Setup), configure one or more sources, then click an import button for each. Tokens and OAuth credentials are stored once per source and reused by every subsequent import.
+
 `POST /api/facets/suggest` is the entry point for the clustering loop. It works without `ANTHROPIC_API_KEY` (heuristic-only fallback).
+
+## Setup page
+
+All credentials are managed through one Setup modal — open it via the cog icon in the top-right of the SPA. For each source you can:
+
+- **Token sources** (Chrome, GitHub, Bluesky, Mastodon) — paste a PAT or app password; the connector instructions are right next to the field.
+- **OAuth sources** (YouTube, Facebook, Reddit, X, Spotify) — click Connect and authorise in the provider's flow. Tokens land encrypted on the server and never touch the redirect URL.
+
+Server endpoints:
+
+| Method | Path | Purpose |
+|---|---|---|
+| `GET` | `/api/setup/status` | List all sources + which are configured + last import per source |
+| `POST` | `/api/setup/credentials/:source` | Save a token-kind credential |
+| `DELETE` | `/api/setup/credentials/:source` | Clear a saved credential |
+| `POST` | `/api/setup/test/:source` | Sanity-check the saved credential |
+| `GET` | `/api/setup/oauth/:source/start` | Begin an OAuth dance |
+| `GET` | `/api/setup/oauth/:source/callback` | Provider redirect target |
+
+## Storage
+
+Personal credentials are AES-256-GCM-encrypted at rest in the `oauth_tokens` table (`server/src/db/003_oauth_and_kind.sql`). The 32-byte symmetric key lives in `$SETUP_ENCRYPTION_KEY` (hex). The DB never sees plaintext; rotating the key requires re-saving every source.
+
+The per-record `items.kind` column splits incoming data into:
+
+- **`following`** — subscriptions/stars/follows (the "entity of interest")
+- **`consumable`** — saves/likes/bookmarks (the "individual impression")
+
+Each connector decides kind at write time. Legacy rows from the pre-Setup import paths were backfilled in migration `003`.
 
 ## Status
 
 | Area | State |
 |---|---|
-| Connectors (Chrome JSON/HTML, GitHub, Bluesky, YouTube, Facebook) | ✅ done |
+| Connectors (Chrome JSON/HTML, GitHub, Bluesky, YouTube, YouTube Watch Later, Facebook) | ✅ done |
 | Identity layer schema (`facets`, `entities`, `v_unassigned_entities`) | ✅ done |
 | `db:backfill` (items → entities) | ✅ done (3,506/3,513 items linked) |
 | `POST /api/facets/suggest` (heuristic + LLM; no-key path returns empty) | ✅ done |
 | Suggest/accept/rename UI (FacetsView + entities endpoint) | ✅ done |
 | Compact ItemsTable with "Dedupe by name" (exact-name cross-source collapse) | ✅ done |
 | Cross-source LLM dedup (heuristic pre-merge + LLM confirm + apply via `POST /api/facets/merge`) | ✅ done |
+| Setup page (per-source token OR OAuth credential store, encrypted) | ✅ done |
+| New connectors (Mastodon, Reddit, X, Spotify + YouTube Watch Later) | ✅ done |
+| `items.kind` taxonomy (following vs consumable) | ✅ done |
+| Per-facet platform-need tracking | ⏸ later |
+| Per-facet export + provisioning | ⏸ later |
 | Browser inspector (deferred M003) | ⏸ later |
 
 See `ISSUES.md` for the open items and `.gsd/REQUIREMENTS.md` for the full capability contract.

@@ -17,13 +17,28 @@ const pool = new Pool({
 });
 
 async function migrate() {
-  const schemaPath = path.join(__dirname, 'schema.sql');
-  const schema = fs.readFileSync(schemaPath, 'utf-8');
-
   console.log('Running migrations...');
 
   try {
-    await pool.query(schema);
+    // Apply schema.sql first (base tables + identity layer), then any
+    // 00N_*.sql files in order. Each file is a full SQL script run as one
+    // batch — they must be idempotent because migrate is re-runnable.
+    const files = fs.readdirSync(__dirname)
+      .filter(f => f.endsWith('.sql'))
+      .sort((a, b) => {
+        // Numeric-prefix-aware: schema.sql sorts after 002_*.sql so we anchor it last.
+        const na = a === 'schema.sql' ? 'zzz' : a;
+        const nb = b === 'schema.sql' ? 'zzz' : b;
+        return na.localeCompare(nb);
+      });
+
+    for (const f of files) {
+      const full = path.join(__dirname, f);
+      const sql = fs.readFileSync(full, 'utf-8');
+      console.log(`  applying ${f}...`);
+      await pool.query(sql);
+    }
+
     console.log('Migrations completed successfully');
 
     // Verify tables exist
@@ -31,10 +46,10 @@ async function migrate() {
       SELECT table_name
       FROM information_schema.tables
       WHERE table_schema = 'public'
-      AND table_name IN ('items', 'categories', 'facets', 'entities')
+      AND table_name IN ('items', 'categories', 'facets', 'entities', 'merge_evidence', 'oauth_tokens')
     `);
 
-    console.log('Tables created:', result.rows.map(r => r.table_name).join(', '));
+    console.log('Tables present:', result.rows.map(r => r.table_name).join(', '));
   } catch (error) {
     console.error('Migration failed:', error);
     throw error;
