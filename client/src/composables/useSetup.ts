@@ -6,8 +6,10 @@ import {
   clearSetupCredentials,
   testSetupSource,
   startSetupOAuth,
+  diagnoseSetupSource,
   type SetupSource,
   type SetupStatus,
+  type SetupDiagnoseResult,
 } from '../api';
 
 interface SetupState {
@@ -18,6 +20,7 @@ interface SetupState {
   clear: (source: string) => Promise<boolean>;
   test: (source: string) => Promise<string>;
   connectOAuth: (source: string) => Promise<void>;
+  diagnose: (source: string) => Promise<SetupDiagnoseResult>;
   isConfigured: (source: string) => boolean;
 }
 
@@ -66,12 +69,18 @@ async function connectOAuth(source: string): Promise<void> {
   }
 }
 
+async function diagnose(source: string): Promise<SetupDiagnoseResult> {
+  const r = await diagnoseSetupSource(source);
+  if (r.data) return r.data;
+  return { ok: false, error: r.error ?? 'diagnose failed' };
+}
+
 function isConfigured(source: string): boolean {
   return status.value?.configured.includes(source) ?? false;
 }
 
 export function useSetup(): SetupState {
-  return { status, loading, refresh, save, clear, test, connectOAuth, isConfigured };
+  return { status, loading, refresh, save, clear, test, connectOAuth, diagnose, isConfigured };
 }
 
 // ponytail: icon hint used by SetupCard to render the right glyph (kept inline

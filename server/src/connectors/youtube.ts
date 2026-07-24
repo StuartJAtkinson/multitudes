@@ -66,18 +66,50 @@ export async function exchangeCode(code: string): Promise<{
 }
 
 /**
- * Import YouTube subscriptions using the refresh token stored in oauth_tokens.
+ * Resolve YouTube OAuth creds in either of two shapes:
+ *   - OAuth callback: { accessToken, refreshToken, expiresAt }
+ *   - User-pasted token fallback: { token: "<ya29…>" }
+ *
+ * Returns one of:
+ *   - { kind: 'refresh', refreshToken, accessToken? }
+ *   - { kind: 'access', accessToken }
+ *   - null
+ */
+type YoutubeCreds =
+  | { kind: 'refresh'; refreshToken: string; accessToken?: string }
+  | { kind: 'access'; accessToken: string }
+  | null;
+
+function resolveYoutubeCreds(creds: Record<string, unknown> | null): YoutubeCreds {
+  if (!creds) return null;
+  const refreshToken = typeof creds.refreshToken === 'string' ? creds.refreshToken : null;
+  const accessToken = typeof creds.accessToken === 'string'
+    ? creds.accessToken
+    : typeof creds.token === 'string' ? creds.token   // token-fallback shape
+    : null;
+  if (refreshToken) return { kind: 'refresh', refreshToken, accessToken: accessToken ?? undefined };
+  if (accessToken) return { kind: 'access', accessToken };
+  return null;
+}
+
+/**
+ * Import YouTube subscriptions using either a stored refresh token (OAuth
+ * callback path) or a pasted access token (Setup-card token-fallback path).
  * Subscriptions → kind='following'.
  */
 export async function importSubscriptions(): Promise<number> {
   const creds = await loadToken('youtube');
-  const refreshToken = creds?.refreshToken as string | undefined;
-  if (!refreshToken) {
-    throw new Error('YouTube not configured — connect via Setup first');
+  const resolved = resolveYoutubeCreds(creds);
+  if (!resolved) {
+    throw new Error('YouTube not configured — connect via Setup or paste a token');
   }
 
   const client = makeOAuthClient();
-  client.setCredentials({ refresh_token: refreshToken });
+  if (resolved.kind === 'refresh') {
+    client.setCredentials({ refresh_token: resolved.refreshToken });
+  } else {
+    client.setCredentials({ access_token: resolved.accessToken });
+  }
 
   const youtube = google.youtube({ version: 'v3', auth: client });
   let imported = 0;
@@ -132,7 +164,7 @@ export async function importSubscriptions(): Promise<number> {
 }
 
 /**
- * Check quota status using the stored refresh token.
+ * Check quota status using the stored credential (refresh or access).
  */
 export async function getQuotaStatus(): Promise<{
   allowed: boolean;
@@ -140,13 +172,17 @@ export async function getQuotaStatus(): Promise<{
   message?: string;
 }> {
   const creds = await loadToken('youtube');
-  const refreshToken = creds?.refreshToken as string | undefined;
-  if (!refreshToken) {
+  const resolved = resolveYoutubeCreds(creds);
+  if (!resolved) {
     return { allowed: false, reason: 'not_configured', message: 'YouTube not configured' };
   }
 
   const client = makeOAuthClient();
-  client.setCredentials({ refresh_token: refreshToken });
+  if (resolved.kind === 'refresh') {
+    client.setCredentials({ refresh_token: resolved.refreshToken });
+  } else {
+    client.setCredentials({ access_token: resolved.accessToken });
+  }
   const youtube = google.youtube({ version: 'v3', auth: client });
 
   try {

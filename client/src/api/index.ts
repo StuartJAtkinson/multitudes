@@ -236,12 +236,29 @@ export interface SetupSource {
   kind: 'token' | 'oauth';
   help: string;
   helpUrl?: string;
+  // Optional — present iff the source accepts a manually-pasted token as
+  // a fallback to OAuth. The SetupCard renders an "Or paste a token" toggle
+  // when this is set.
+  tokenFallback?: {
+    help: string;
+    bodyKey?: string;
+    helpUrl?: string;
+    noRefresh?: boolean;
+  };
 }
 
 export interface SetupStatus {
   configured: string[];
   last_import: Record<string, string | null>;
   sources: SetupSource[];
+}
+
+export interface SetupDiagnoseResult {
+  ok: boolean;
+  configuredRedirectUri?: string;
+  expectedRedirectUri?: string;
+  hint?: string;
+  error?: string;
 }
 
 export async function getSetupStatus(): Promise<ApiResponse<SetupStatus>> {
@@ -265,6 +282,13 @@ export async function testSetupSource(source: string): Promise<ApiResponse<{ ok:
 
 export async function startSetupOAuth(source: string): Promise<ApiResponse<{ authUrl: string }>> {
   return fetchApi<{ authUrl: string }>(`/setup/oauth/${source}/start`);
+}
+
+// Returns the configured redirect URI + a hint about what's wrong (Google
+// expects the URI to be registered; Facebook typically wants App Review).
+// Surfaces on the SetupCard when an OAuth connect fails.
+export async function diagnoseSetupSource(source: string): Promise<ApiResponse<SetupDiagnoseResult>> {
+  return fetchApi<SetupDiagnoseResult>(`/setup/oauth/${source}/diagnose`, { method: 'POST' });
 }
 
 // ==================

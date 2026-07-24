@@ -37,7 +37,21 @@ const fieldValues = ref<Record<string, string>>({});
 const testing = ref(false);
 const lastTestResult = ref<string | null>(null);
 
+// OAuth cards: show the fallback token input under a toggle, and surface
+// diagnosis when Connect fails.
+const showTokenFallback = ref(false);
+const fallbackTokenValue = ref('');
+const diagnoseHint = ref<string | null>(null);
+const configuredRedirectUri = ref<string | null>(null);
+
 const configured = computed(() => setup.isConfigured(props.source.id));
+const hasTokenFallback = computed(() => !!props.source.tokenFallback);
+const tokenFieldKey = computed(() => props.source.tokenFallback?.bodyKey ?? 'token');
+const tokenFieldLabel = computed(() => {
+  if (!props.source.tokenFallback) return 'Token';
+  // Reflect the body's actual key when the source expects a specific field.
+  return tokenFieldKey.value === 'accessToken' ? 'Access token' : 'Token';
+});
 
 async function save() {
   if (props.source.kind !== 'token') return;
@@ -47,6 +61,25 @@ async function save() {
   // credential store for the JSON is intentionally trivial.
   if (props.source.id === 'chrome') {
     toast.showToast('Chrome uploads via the existing import flow; the file picker still lives there', 'success');
+    return;
+  }
+  // OAuth-source token-fallback path: a single field that's either `token`
+  // or `accessToken` depending on the source. Stores it under the same
+  // key the POST route will pickle into oauth_tokens.
+  if (hasTokenFallback.value && showTokenFallback.value) {
+    if (!fallbackTokenValue.value) {
+      toast.showToast('Paste a token first', 'error');
+      return;
+    }
+    const ok = await setup.save(props.source.id, { [tokenFieldKey.value]: fallbackTokenValue.value });
+    if (ok) {
+      fallbackTokenValue.value = '';
+      showTokenFallback.value = false;
+      toast.showToast(`${props.source.label} token saved`, 'success');
+      emit('changed');
+    } else {
+      toast.showToast(`Failed to save ${props.source.label}`, 'error');
+    }
     return;
   }
   const missing = tokenFields.value.filter((f) => !fieldValues.value[f.key]);
@@ -88,9 +121,20 @@ async function test() {
 }
 
 async function connect() {
+  diagnoseHint.value = null;
+  configuredRedirectUri.value = null;
   try {
     await setup.connectOAuth(props.source.id);
   } catch (e) {
+    // Fetch the diagnosis so the user knows exactly what to fix at their
+    // developer console. Async fire-and-show — don't block the toast.
+    const d = await setup.diagnose(props.source.id);
+    if (d.ok) {
+      diagnoseHint.value = d.hint ?? 'No additional info.';
+      if (d.configuredRedirectUri) configuredRedirectUri.value = d.configuredRedirectUri;
+    } else {
+      diagnoseHint.value = d.error ?? null;
+    }
     toast.showToast((e as Error).message, 'error');
   }
 }
@@ -170,6 +214,38 @@ function lastImportLabel(): string | null {
           <button @click="test" :disabled="testing">{{ testing ? 'Testing…' : 'Test' }}</button>
           <button class="danger" @click="clear">Disconnect</button>
         </template>
+        <button v-if="hasTokenFallback && !configured" class="btn-secondary btn-tiny" @click="showTokenFallback = !showTokenFallback">
+          {{ showTokenFallback ? 'Hide token input' : 'Or paste a token' }}
+        </button>
+      </div>
+
+      <!-- Inline diagnose panel — set when Connect fails -->
+      <div v-if="diagnoseHint" class="diagnose-panel">
+        <strong>Diagnose</strong>
+        <p v-if="configuredRedirectUri">
+          Server sends redirect_uri = <code>{{ configuredRedirectUri }}</code>
+        </p>
+        <p>{{ diagnoseHint }}</p>
+      </div>
+
+      <!-- Token-fallback form -->
+      <div v-if="hasTokenFallback && showTokenFallback" class="token-fallback">
+        <p class="help">
+          {{ source.tokenFallback!.help }}
+          <a v-if="source.tokenFallback!.helpUrl" :href="source.tokenFallback!.helpUrl" target="_blank" rel="noreferrer">where to get it</a>
+        </p>
+        <label>
+          <span>{{ tokenFieldLabel }}</span>
+          <input
+            v-model="fallbackTokenValue"
+            type="password"
+            :placeholder="source.tokenFallback!.noRefresh ? 'ya29.… (single-use, ~1 hour)' : 'access token'"
+          />
+        </label>
+        <p v-if="source.tokenFallback!.noRefresh" class="settings-hint">
+          Single-use access token; re-run when it expires (Google Playground tokens last ~1 hour).
+        </p>
+        <button class="primary" :disabled="!fallbackTokenValue" @click="save">Save token</button>
       </div>
     </template>
 
@@ -282,5 +358,59 @@ function lastImportLabel(): string | null {
   margin: 0;
   font-size: 0.75rem;
   color: #888;
+}
+
+.btn-tiny { font-size: 0.7rem !important; padding: 4px 8px !important; }
+
+.diagnose-panel {
+  background: #fff7ed;
+  border: 1px solid #fdba74;
+  border-radius: 6px;
+  padding: 10px 12px;
+  font-size: 0.8125rem;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.diagnose-panel strong {
+  font-size: 0.75rem;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: #9a3412;
+}
+.diagnose-panel p { margin: 0; line-height: 1.4; color: #7c2d12; }
+.diagnose-panel code {
+  font-family: ui-monospace, SFMono-Regular, monospace;
+  font-size: 0.8125rem;
+  word-break: break-all;
+  background: #fff;
+  padding: 1px 4px;
+  border-radius: 3px;
+  border: 1px solid #fed7aa;
+}
+
+.token-fallback {
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 6px;
+  padding: 12px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.token-fallback .help { margin: 0; }
+.token-fallback label {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 0.8rem;
+  color: #555;
+}
+.token-fallback input {
+  padding: 8px 10px;
+  border: 1px solid #ced4da;
+  border-radius: 6px;
+  font: inherit;
+  font-size: 0.875rem;
 }
 </style>
