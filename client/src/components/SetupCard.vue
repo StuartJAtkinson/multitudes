@@ -54,7 +54,6 @@ const tokenFieldLabel = computed(() => {
 });
 
 async function save() {
-  if (props.source.kind !== 'token') return;
   // For chrome, "saving" means "browse for the bookmarks file". The Setup
   // card doesn't ingest it — that's still a separate action on the imports
   // page; here we just acknowledge the file is selected. ponytail: chrome's
@@ -66,7 +65,7 @@ async function save() {
   // OAuth-source token-fallback path: a single field that's either `token`
   // or `accessToken` depending on the source. Stores it under the same
   // key the POST route will pickle into oauth_tokens.
-  if (hasTokenFallback.value && showTokenFallback.value) {
+  if (props.source.kind === 'oauth' && hasTokenFallback.value && showTokenFallback.value) {
     if (!fallbackTokenValue.value) {
       toast.showToast('Paste a token first', 'error');
       return;
