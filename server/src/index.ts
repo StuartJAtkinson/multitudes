@@ -12,6 +12,7 @@ import facetsRouter from './routes/facets.js';
 import entitiesRouter from './routes/entities.js';
 import setupRouter from './routes/setup.js';
 import oauthCallbacksRouter from './routes/oauth_callbacks.js';
+import { redirectOrigin } from './auth/oauth.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 dotenv.config({ path: path.resolve(process.cwd(), '.env') });
@@ -19,8 +20,16 @@ dotenv.config({ path: path.resolve(process.cwd(), '.env') });
 const app = express();
 const PORT = process.env.PORT || 3000;
 
-// Middleware
-app.use(cors());
+// Lock CORS to the same validated origin used by OAuth redirects. Sharing the
+// parser keeps the two controls in sync — a hostile / misconfigured UI_ORIGIN
+// can't smuggle its way through one and not the other.
+// ponytail: no credentials, no method/header wildcard — express's defaults
+// are sufficient for this single-origin SPA. Add `credentials: true` only if
+// the SPA starts sending cookies.
+app.use(cors({
+  origin: redirectOrigin(),
+  methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
+}));
 // Bump the JSON body limit — Chrome bookmarks exports blow past the 100kb
 // default (the import POST sends the parsed file inline).
 app.use(express.json({ limit: '10mb' }));
