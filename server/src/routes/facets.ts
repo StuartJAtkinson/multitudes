@@ -3,7 +3,7 @@ import { z } from 'zod';
 import { query } from '../db/index.js';
 import { heuristicCluster, knownChannels, preMerge, type Entity, type ProposedFacet } from '../ai/cluster.js';
 import { openAICompatProvider } from '../ai/embeddings.js';
-import { callClaude, extractJson } from '../ai/llm.js';
+import { complete as callLLM, extractJson } from '../ai/llm.js';
 import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
@@ -285,7 +285,7 @@ router.post('/suggest', async (_req, res) => {
     };
 
     const systemPrompt = await loadPrompt('facet-cluster');
-    const llm = await callClaude(systemPrompt, JSON.stringify(llmInput));
+    const llm = await callLLM(systemPrompt, JSON.stringify(llmInput));
 
     let facets: ProposedFacet[] = [];
     let unassigned: string[] = [];
@@ -434,7 +434,7 @@ async function buildDedupeInput(entities: Entity[]): Promise<DedupeInput> {
 async function runDedupeLLM(input: DedupeInput): Promise<ProposedMerge[]> {
   if (input.groups.length === 0) return [];
   const prompt = await loadPrompt('entity-dedupe');
-  const llm = await callClaude(prompt, JSON.stringify(input));
+  const llm = await callLLM(prompt, JSON.stringify(input));
   if (!llm) return [];
   const parsed = extractJson<DedupeLLMResponse>(llm.text);
   if (!parsed || !Array.isArray(parsed.merges)) return [];
