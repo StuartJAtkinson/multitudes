@@ -49,18 +49,22 @@ export function getAuthUrl(state: string): string {
  */
 export async function exchangeCode(code: string): Promise<{
   accessToken: string;
-  refreshToken: string;
+  refreshToken: string | null;
   expiresAt: number;
 }> {
   const { tokens } = await makeOAuthClient().getToken(code);
 
-  if (!tokens.access_token || !tokens.refresh_token) {
-    throw new Error('Failed to obtain access and refresh tokens');
+  if (!tokens.access_token) {
+    throw new Error('Failed to obtain access token');
   }
 
+  // ponytail: Google omits refresh_token on re-consent when the user already
+  // granted this scope. Returning null preserves long-running sessions; the
+  // access token still works until it expires, and the user can re-auth to
+  // get a fresh refresh token. resolveYoutubeCreds() accepts either shape.
   return {
     accessToken: tokens.access_token,
-    refreshToken: tokens.refresh_token,
+    refreshToken: tokens.refresh_token ?? null,
     expiresAt: tokens.expiry_date || Date.now() + 3600000,
   };
 }
