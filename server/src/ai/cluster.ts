@@ -94,6 +94,44 @@ export function knownChannels(): string[] {
 }
 
 /**
+ * Fuzzy false-positive guard. Returns true when one name is a strict prefix
+ * of the other with at least one extra trailing token — the shape of
+ * "Jellyfin" / "Jellyfin Rewind", "Anthropic" / "Anthropics Weekly". Pure
+ * prefix collisions (e.g. "Foo" / "Foobar" — one name IS the other plus a
+ * single concatenated word, no separator) are also caught.
+ *
+ * ponytail: a name is "contiguous prefix" if it matches from index 0 with
+ * no boundary between — that's how GitHub owner "anthropics" looks in
+ * practice when one extractor reports "anthropics" and another
+ * "anthropics-daily". Token-based prefix (one word extends another) is the
+ * other shape. Both signal "different things that share a name fragment".
+ */
+export function isPrefixCollision(a: string, b: string): boolean {
+  const na = a.trim().toLowerCase();
+  const nb = b.trim().toLowerCase();
+  if (na === nb) return false;
+  if (!na || !nb) return false;
+
+  // Contiguous prefix: "anthropics" vs "anthropics-daily" / "anthropics_rewind"
+  if (nb.startsWith(na) && nb.length > na.length) return true;
+  if (na.startsWith(nb) && na.length > nb.length) return true;
+
+  // Token-based: every token of the shorter appears as the leading tokens
+  // of the longer. "Jellyfin" + "Jellyfin Rewind" matches; "Anthropic" +
+  // "Anthropic Labs Podcast" matches; "Hub" + "GitHub" does not (Hub is
+  // not a leading-token prefix).
+  const ta = nameTokens(na);
+  const tb = nameTokens(nb);
+  if (ta.length === 0 || tb.length === 0) return false;
+  const [shorter, longer] = ta.length <= tb.length ? [ta, tb] : [tb, ta];
+  if (shorter.length === longer.length) return false; // same token count but not equal — different shapes
+  for (let i = 0; i < shorter.length; i++) {
+    if (shorter[i] !== longer[i]) return false;
+  }
+  return true;
+}
+
+/**
  * Dedupe candidate finder. Pairs of unassigned entities that look like the
  * same external thing on different platforms. The LLM confirm/refine pass
  * runs on top of these — we just surface the obvious ones so the model
@@ -116,8 +154,45 @@ export function knownChannels(): string[] {
  * swap for blocking + minhash if/when the dataset is 10x larger.
  */
 export function heuristicPreMerge(entities: Entity[]): Entity[][] {
-  const buckets = new Map<string, Entity[]>();
+  // Phase 1 (cheap exact): (host, normalized-name) keys. Two entities that
+  // point at the same host AND match exactly on the normalized name string
+  // are an unambiguous merge — no reason to spend LLM tokens on them.
+  // ponytail: keyed by host + name, not URL, because Entity doesn't carry
+  // the full URL — primaryHost is the most specific structural signal we
+  // have at this layer. Items.sampleUrls is fetched by the caller for the
+  // LLM pass only.
+  const exactGroups: Entity[][] = [];
+  const exactKey = (e: Entity): string | null => {
+    const host = e.primaryHost?.toLowerCase().replace(/^www\./, '');
+    if (!host) return null;
+    const name = e.name.trim().toLowerCase();
+    if (!name) return null;
+    return `${host}::${name}`;
+  };
+  const exactBuckets = new Map<string, Entity[]>();
   for (const e of entities) {
+    const k = exactKey(e);
+    if (!k) continue;
+    const list = exactBuckets.get(k) ?? [];
+    list.push(e);
+    exactBuckets.set(k, list);
+  }
+  for (const list of exactBuckets.values()) {
+    if (list.length < 2) continue;
+    // Same-host + same-name across distinct kinds is a confident merge.
+    // Same-kind same-key means the backfill duplicated within one platform.
+    const distinctKinds = new Set(list.map(e => e.kind));
+    if (distinctKinds.size < 2) continue;
+    exactGroups.push(list);
+  }
+
+  const exactKeysCovered = new Set<string>();
+  for (const g of exactGroups) for (const e of g) exactKeysCovered.add(e.id);
+
+  const remaining = entities.filter(e => !exactKeysCovered.has(e.id));
+
+  const buckets = new Map<string, Entity[]>();
+  for (const e of remaining) {
     const key = e.name.trim().toLowerCase();
     if (!key) continue;
     const list = buckets.get(key) ?? [];
@@ -125,7 +200,7 @@ export function heuristicPreMerge(entities: Entity[]): Entity[][] {
     buckets.set(key, list);
   }
 
-  const groups: Entity[][] = [];
+  const groups: Entity[][] = [...exactGroups];
   for (const list of buckets.values()) {
     if (list.length < 2) continue;
     // Only merge across DISTINCT source_types. Two github stars with the
@@ -178,6 +253,13 @@ export function heuristicPreMerge(entities: Entity[]): Entity[][] {
       // candidate — within-kind token overlap is usually a partial name
       // collision the LLM will reject anyway.
       if (list[i].kind === list[0].kind) continue;
+      // Fuzzy false-positive guard: token overlap alone happily merges
+      // "Jellyfin" with "Jellyfin Rewind" or "Anthropic" with "Anthropics
+      // Weekly". Skip pairs where one normalized name is a strict prefix
+      // of the other and the shorter name isn't itself contained as a
+      // standalone token in the longer. This is the homelab-designer
+      // NEVER_MERGE discipline applied to the token-union pass.
+      if (isPrefixCollision(list[0].name, list[i].name)) continue;
       union(list[0].id, list[i].id);
     }
   }
