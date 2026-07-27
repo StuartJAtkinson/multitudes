@@ -1,6 +1,15 @@
 // ponytail: heuristic-only entity clusterer. The LLM refines on top of this.
 // No embedding dep, no vector DB. URL host + name token overlap is enough
 // to get 80% of the obvious clusters; LLM resolves ambiguity and names them.
+//
+// Optional upgrade: when an EmbeddingsProvider is supplied (e.g. OpenAI-
+// compatible), preMerge() swaps the token-overlap union-find for a
+// thresholded cosine union-find — same connected-components shape, sharper
+// semantic similarity. Borrowed from git-suite's `services/cluster.py` +
+// `services/embeddings.py` pattern: cosine + tunable threshold + union-find.
+
+import type { Embedding, EmbeddingsProvider } from './embeddings.js';
+import { cosine } from './embeddings.js';
 
 export interface Entity {
   id: string;
@@ -302,4 +311,100 @@ export function heuristicPreMerge(entities: Entity[]): Entity[][] {
   }
 
   return merged;
+}
+
+/**
+ * Embed an entity for cosine clustering. Combines name + host into a single
+ * short string — the embedding model carries the rest. ponytail: not a
+ * sentence, not a paragraph — embedding similarity benefits from
+ * representative tokens, not verbose descriptions.
+ */
+export function entityToEmbeddingText(e: Entity): string {
+  const host = e.primaryHost?.replace(/^www\./, '') ?? '';
+  return [e.name, host].filter(Boolean).join(' ').trim();
+}
+
+/**
+ * Cosine threshold union-find. Single-link clustering: union any pair whose
+ * cosine >= threshold, then return connected components of size >= 2 that
+ * span >= 2 distinct kinds (same-kind same-cluster is the backfill's job).
+ *
+ * Borrowed from git-suite's `services/cluster.py` discipline: same shape,
+ * tunable tightness slider (the threshold), no LLM in the loop — the LLM
+ * confirm/refine pass runs on top.
+ *
+ * O(n²) — fine up to a few thousand entities. Swap for blocking + minhash
+ * if the dataset is 10x larger.
+ */
+export function clusterByCosine(
+  entities: Entity[],
+  vectors: Embedding[],
+  threshold: number,
+): Entity[][] {
+  if (entities.length !== vectors.length) {
+    throw new Error(`entities (${entities.length}) and vectors (${vectors.length}) length mismatch`);
+  }
+
+  const parent = new Map<string, string>();
+  const find = (id: string): string => {
+    const p = parent.get(id);
+    if (!p || p === id) { parent.set(id, id); return id; }
+    const r = find(p);
+    parent.set(id, r);
+    return r;
+  };
+  const union = (a: string, b: string) => {
+    const ra = find(a), rb = find(b);
+    if (ra !== rb) parent.set(ra, rb);
+  };
+  for (const e of entities) parent.set(e.id, e.id);
+
+  for (let i = 0; i < entities.length; i++) {
+    for (let j = i + 1; j < entities.length; j++) {
+      // Only cross-kind pairs are real merge candidates; same-kind
+      // similarity within one platform is the backfill's problem.
+      if (entities[i].kind === entities[j].kind) continue;
+      const sim = cosine(vectors[i], vectors[j]);
+      if (sim >= threshold) union(entities[i].id, entities[j].id);
+    }
+  }
+
+  const comps = new Map<string, Entity[]>();
+  for (const e of entities) {
+    const r = find(e.id);
+    const list = comps.get(r) ?? [];
+    list.push(e);
+    comps.set(r, list);
+  }
+  const groups: Entity[][] = [];
+  for (const c of comps.values()) {
+    if (c.length < 2) continue;
+    const distinctKinds = new Set(c.map(e => e.kind));
+    if (distinctKinds.size < 2) continue;
+    groups.push(c);
+  }
+  return groups;
+}
+
+/**
+ * Dispatcher: try the cosine path when an EmbeddingsProvider is supplied
+ * AND returns vectors. Falls back to the token-overlap heuristicPreMerge
+ * when embeddings aren't available (no API key, fetch failed, etc.).
+ *
+ * ponytail: threshold defaults to 0.78 — git-suite's "ok" margin band.
+ * Raise toward 0.90 for fewer, tighter clusters; drop to 0.65 for more
+ * permissive grouping. Surface as a UI slider when there's a reason to.
+ */
+export async function preMerge(
+  entities: Entity[],
+  provider?: EmbeddingsProvider | null,
+  threshold = 0.78,
+): Promise<Entity[][]> {
+  if (!provider) return heuristicPreMerge(entities);
+  const texts = entities.map(entityToEmbeddingText).filter(Boolean);
+  const vectors = await provider.embed(texts);
+  if (!vectors || vectors.length !== entities.length) {
+    return heuristicPreMerge(entities);
+  }
+  return clusterByCosine(entities, vectors, threshold);
 }

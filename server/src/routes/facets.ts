@@ -1,7 +1,8 @@
 import { Router } from 'express';
 import { z } from 'zod';
 import { query } from '../db/index.js';
-import { heuristicCluster, heuristicPreMerge, knownChannels, type Entity, type ProposedFacet } from '../ai/cluster.js';
+import { heuristicCluster, knownChannels, preMerge, type Entity, type ProposedFacet } from '../ai/cluster.js';
+import { openAICompatProvider } from '../ai/embeddings.js';
 import { callClaude, extractJson } from '../ai/llm.js';
 import fs from 'fs';
 import path from 'path';
@@ -387,8 +388,11 @@ interface DedupeInput {
 async function buildDedupeInput(entities: Entity[]): Promise<DedupeInput> {
   if (entities.length === 0) return { groups: [], ungrouped: [] };
 
-  // Heuristic pre-merge: same name across distinct platforms + token overlap.
-  const groups = heuristicPreMerge(entities);
+  // Heuristic pre-merge: embeddings (cosine threshold union-find) when an
+  // OpenAI-compatible key is set, otherwise the token-overlap fallback.
+  // ponytail: provider is constructed per-call (not module-singleton) so
+  // tests can inject a fake; the env-keyed fallback is the only config.
+  const groups = await preMerge(entities, openAICompatProvider());
   const groupedIds = new Set(groups.flat().map(e => e.id));
   const ungrouped = entities.filter(e => !groupedIds.has(e.id));
 
