@@ -1,5 +1,5 @@
 import { query } from '../db/index.js';
-import { loadToken } from '../auth/oauthStore.js';
+import { loadToken, saveToken } from '../auth/oauthStore.js';
 
 export interface BlueskyFollow {
   did: string;
@@ -52,6 +52,20 @@ async function createSession(handle: string, appPassword: string): Promise<AtPro
   return response.json() as Promise<AtProtoSession>;
 }
 
+async function refreshSession(refreshJwt: string): Promise<AtProtoSession> {
+  const response = await fetch('https://bsky.social/xrpc/com.atproto.server.refreshSession', {
+    method: 'POST',
+    headers: {
+      'Authorization': `Bearer ${refreshJwt}`,
+    },
+  });
+  if (!response.ok) {
+    const error = await response.text();
+    throw new Error(`Failed to refresh AT Protocol session: ${response.status} ${error}`);
+  }
+  return response.json() as Promise<AtProtoSession>;
+}
+
 async function getFollows(accessToken: string, did: string, cursor?: string): Promise<{ follows: BlueskyFollow[]; cursor?: string }> {
   const url = new URL('https://bsky.social/xrpc/app.bsky.graph.getFollows');
   url.searchParams.set('actor', did);
@@ -68,6 +82,16 @@ async function getFollows(accessToken: string, did: string, cursor?: string): Pr
   if (response.status === 429) {
     const retryAfter = response.headers.get('Retry-After') || '60';
     throw new Error(`Rate limited. Retry after ${retryAfter} seconds.`);
+  }
+
+  if (response.status === 400) {
+    // ExpiredToken (or InvalidToken). Surface as a typed error so the caller
+    // can refresh via refreshJwt and retry once.
+    const body = await response.text();
+    if (body.includes('ExpiredToken') || body.includes('InvalidToken')) {
+      throw new BlueskyTokenError(body);
+    }
+    throw new Error(`Failed to get follows: ${response.status} ${body}`);
   }
 
   if (!response.ok) {
@@ -89,25 +113,44 @@ async function getFollows(accessToken: string, did: string, cursor?: string): Pr
   };
 }
 
+class BlueskyTokenError extends Error {
+  constructor(body: string) {
+    super(`Bluesky token error: ${body}`);
+    this.name = 'BlueskyTokenError';
+  }
+}
+
 // Reads handle + app password from oauth_tokens (saved via
 // POST /api/setup/credentials/bluesky). Follows are subscriptions → kind='following'.
-// ponytail: refreshJwt is intentionally discarded; users re-prompt on expiry.
-// Refreshing properly needs a stored refreshJwt (separate debt item in ISSUES.md).
+// The AT Protocol session (accessJwt + refreshJwt) is persisted into the same
+// oauth_tokens blob so we can refresh across imports without prompting again.
 export async function importBluesky(): Promise<number> {
   const creds = await loadToken('bluesky');
   const handle = creds?.handle as string | undefined;
   const appPassword = creds?.appPassword as string | undefined;
-  if (!handle || !appPassword) {
+  if (!handle || !appPassword || !creds) {
     throw new Error('Bluesky not configured — save handle + app password in Setup first');
   }
 
-  const session = await createSession(handle, appPassword);
+  // Prefer a previously-persisted session; fall back to createSession on first
+  // run (or after the user re-saves credentials in Setup).
+  let session: AtProtoSession = creds.refreshJwt && creds.accessJwt && creds.did
+    ? { accessJwt: creds.accessJwt as string, refreshJwt: creds.refreshJwt as string, handle, did: creds.did as string }
+    : await persistSession(await createSession(handle, appPassword), { handle, appPassword });
 
   let imported = 0;
   let cursor: string | undefined;
 
   do {
-    const result = await getFollows(session.accessJwt, session.did, cursor);
+    let result: { follows: BlueskyFollow[]; cursor?: string };
+    try {
+      result = await getFollows(session.accessJwt, session.did, cursor);
+    } catch (e) {
+      if (!(e instanceof BlueskyTokenError)) throw e;
+      // Token expired/Invalid — refresh, recreate, or give up.
+      session = await recoverSession(session, { handle, appPassword });
+      result = await getFollows(session.accessJwt, session.did, cursor);
+    }
 
     for (const follow of result.follows) {
       try {
@@ -146,6 +189,31 @@ export async function importBluesky(): Promise<number> {
   } while (cursor);
 
   return imported;
+}
+
+// Persist the session alongside the original credentials so subsequent imports
+// don't need to createSession again. saveToken replaces the whole blob, so we
+// merge explicitly.
+async function persistSession(
+  session: AtProtoSession,
+  creds: { handle: string; appPassword: string },
+): Promise<AtProtoSession> {
+  await saveToken('bluesky', { ...creds, ...session });
+  return session;
+}
+
+// Refresh path: prefer refreshSession (one round-trip, no password). If the
+// refreshJwt is itself rejected (revoked / rotated), recreate from the
+// app password saved in Setup. Only re-prompting the user is "give up".
+async function recoverSession(
+  session: AtProtoSession,
+  creds: { handle: string; appPassword: string },
+): Promise<AtProtoSession> {
+  try {
+    return await persistSession(await refreshSession(session.refreshJwt), creds);
+  } catch {
+    return await persistSession(await createSession(creds.handle, creds.appPassword), creds);
+  }
 }
 
 export async function getBlueskyUser(handle: string, appPassword: string): Promise<{ did: string; handle: string; displayName?: string }> {
