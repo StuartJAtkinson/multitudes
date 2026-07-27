@@ -3,7 +3,8 @@ import dotenv from 'dotenv';
 import path from 'path';
 
 dotenv.config({ path: path.resolve(process.cwd(), '.env') });
-console.log('DB: DATABASE_URL =', process.env.DATABASE_URL);
+// ponytail: DATABASE_URL carries the password — never log it. Presence check only.
+console.log('DB: DATABASE_URL', process.env.DATABASE_URL ? 'set' : 'MISSING');
 
 const { Pool } = pg;
 

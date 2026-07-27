@@ -9,7 +9,7 @@ const envPath = path.resolve(process.cwd(), '.env');
 console.log('Loading .env from:', envPath);
 dotenv.config({ path: envPath });
 
-console.log('DATABASE_URL:', process.env.DATABASE_URL);
+console.log('DATABASE_URL:', process.env.DATABASE_URL ? 'set' : 'MISSING');
 
 const { Pool } = pg;
 const pool = new Pool({
