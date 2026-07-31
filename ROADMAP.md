@@ -27,7 +27,7 @@ is mechanical.
 - [x] Export per-facet entity maps — JSON + HTML provisioning dossier; channels/apps checklist + per-entity items (`server/src/routes/export.ts` facet routes + `client/src/components/FacetsView.vue` export buttons)
 - [x] Provision separate emails/accounts per facet from the map — `npm run provision` launches parallel browser tabs to each channel's sign-up page
 - [x] Email-side automation — `npm run provision:email` creates one Fastmail JMAP identity per facet (`<local-part>@<your-domain>`), single inbox many addresses; DNS verification gated by one manual pause (`scripts/provision-email.ts`)
-- [ ] Re-import to detect drift
+- [x] Re-import to detect drift
 
 ## Later
 - [ ] More importers (Pocket, Wallabag, custom OPML/RSS for blogs/YouTube/etc.)
