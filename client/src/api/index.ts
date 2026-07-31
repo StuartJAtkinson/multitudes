@@ -200,27 +200,74 @@ async function downloadUrl(url: string): Promise<void> {
 // Import API (arg-less — credentials live in oauth_tokens)
 // ==================
 
-export async function importGitHub(): Promise<ApiResponse<{ success: boolean; imported: number; message: string }>> {
-  return fetchApi<{ success: boolean; imported: number; message: string }>('/import/github', { method: 'POST' });
+export interface DriftRecord {
+  id: string;
+  title: string;
+  url: string;
+  source_type: string;
+  source_id: string;
+  updated_at: string;
 }
 
-export async function importChrome(): Promise<ApiResponse<{ success: boolean; imported: number; message: string }>> {
-  return fetchApi<{ success: boolean; imported: number; message: string }>('/import/chrome', { method: 'POST' });
+export interface DriftResult {
+  totalBefore: number;
+  totalAfter: number;
+  added: number;
+  removed: number;
+  unchanged: number;
+  sampleAdded: DriftRecord[];
+  sampleRemoved: DriftRecord[];
 }
 
-export async function importBluesky(): Promise<ApiResponse<{ success: boolean; imported: number; message: string }>> {
-  return fetchApi<{ success: boolean; imported: number; message: string }>('/import/bluesky', { method: 'POST' });
+export interface DriftResponse {
+  source_type: string;
+  cutoff: string | null;
+  removed: DriftRecord[];
 }
 
-export async function importYouTube(): Promise<ApiResponse<{ success: boolean; imported: number; message: string }>> {
-  return fetchApi<{ success: boolean; imported: number; message: string }>('/import/youtube/import', { method: 'POST' });
+// Re-import drift — every import response carries the same DriftResult shape
+// (see server/src/ai/drift.ts). The route returns the connector-specific
+// fields plus `drift`. We type the result loosely here because each connector
+// has a different return shape; callers that care should assert.
+export type WithDrift<T> = T & { drift?: DriftResult };
+
+export interface DriftSourceSummary {
+  source_type: string;
+  last_import: string | null;
+  total: number;
+  before_last: number;
+  removed: number;
 }
 
-export async function importFacebookExport(): Promise<ApiResponse<{ success: boolean; imported: number; pagesImported: number; groupsImported: number; method: string; message: string }>> {
+export async function getDrift(sourceType: string): Promise<ApiResponse<DriftResponse>> {
+  return fetchApi<DriftResponse>(`/drift/${encodeURIComponent(sourceType)}`);
+}
+
+export async function getDriftRecent(): Promise<ApiResponse<{ sources: DriftSourceSummary[] }>> {
+  return fetchApi<{ sources: DriftSourceSummary[] }>('/drift/recent');
+}
+
+export async function importGitHub(): Promise<ApiResponse<WithDrift<{ success: boolean; imported: number; message: string }>>> {
+  return fetchApi('/import/github', { method: 'POST' });
+}
+
+export async function importChrome(): Promise<ApiResponse<WithDrift<{ success: boolean; imported: number; message: string }>>> {
+  return fetchApi('/import/chrome', { method: 'POST' });
+}
+
+export async function importBluesky(): Promise<ApiResponse<WithDrift<{ success: boolean; imported: number; message: string }>>> {
+  return fetchApi('/import/bluesky', { method: 'POST' });
+}
+
+export async function importYouTube(): Promise<ApiResponse<WithDrift<{ success: boolean; imported: number; message: string }>>> {
+  return fetchApi('/import/youtube/import', { method: 'POST' });
+}
+
+export async function importFacebookExport(): Promise<ApiResponse<WithDrift<{ success: boolean; imported: number; pagesImported: number; groupsImported: number; method: string; message: string }>>> {
   // Uploads the JSON body provided. Most callers will go through the Setup card
   // for the upload-after-fallback case (Facebook API is permission-blocked for
   // most non-reviewed apps).
-  return fetchApi<{ success: boolean; imported: number; pagesImported: number; groupsImported: number; method: string; message: string }>('/import/facebook/upload', {
+  return fetchApi('/import/facebook/upload', {
     method: 'POST',
     body: JSON.stringify({}),
   });

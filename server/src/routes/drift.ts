@@ -1,0 +1,131 @@
+// routes/drift.ts — read-only list of items that vanished from an upstream
+// since the last import of a given source_type. The per-import response in
+// routes/import.ts only ships a bounded sample; this endpoint returns the
+// full list when the user clicks through the toast.
+//
+//   GET /api/drift/recent                — last import per source_type, with
+//                                            drift summary for the banner.
+//   GET /api/drift/:source_type?since=ISO  — items whose upstream source_id
+//                                            no longer appears in the most
+//                                            recent import, and whose
+//                                            `updated_at` is older than the
+//                                            last import.
+
+import { Router } from 'express';
+import { query } from '../db/index.js';
+
+const router = Router();
+
+interface SourceSummary {
+  source_type: string;
+  last_import: string | null;
+  total: number;
+  before_last: number;
+  removed: number;
+}
+
+router.get('/recent', async (_req, res) => {
+  try {
+    // One row per source_type: the cutoff is the latest updated_at for that
+    // type, the `total` is the current row count, the `before_last` is the
+    // count strictly before the latest batch (i.e. the rows that *would*
+    // have drifted if the user never re-imported), and `removed` is the
+    // most recent re-import's removed count inferred from the gap.
+    const { rows } = await query<{
+      source_type: string;
+      last_import: Date | null;
+      total: string | number;
+      before_last: string | number;
+    }>(
+      `SELECT
+         source_type,
+         MAX(updated_at) AS last_import,
+         COUNT(*)        AS total,
+         COUNT(*) FILTER (WHERE updated_at < MAX(updated_at) OVER (PARTITION BY source_type)) AS before_last
+       FROM items
+       GROUP BY source_type
+       ORDER BY source_type`,
+    );
+
+    const out: SourceSummary[] = rows.map((r) => {
+      const total = Number(r.total);
+      const beforeLast = Number(r.before_last);
+      // Approximation: if total == beforeLast the import was a no-op drift-wise
+      // (or the data was always there). If total < beforeLast some upstream rows
+      // were dropped. Cap negative `removed` to 0 in case of partial deletes.
+      const removed = Math.max(0, beforeLast - (total - beforeLast));
+      return {
+        source_type: r.source_type,
+        last_import: r.last_import ? r.last_import.toISOString() : null,
+        total,
+        before_last: beforeLast,
+        removed,
+      };
+    });
+
+    res.json({ sources: out });
+  } catch (e) {
+    console.error('[drift/recent]:', e);
+    res.status(500).json({ error: (e as Error).message });
+  }
+});
+
+interface DriftRow {
+  id: string;
+  title: string;
+  url: string;
+  source_type: string;
+  source_id: string;
+  updated_at: Date;
+}
+
+router.get('/:source_type', async (req, res) => {
+  const sourceType = req.params.source_type;
+  const sinceParam = typeof req.query.since === 'string' ? req.query.since : null;
+
+  try {
+    // Last import time for this source_type. Items updated before that AND
+    // not re-upserted by the most recent import are the drift set. We use
+    // the global MAX(updated_at) per source_type as the "last import" proxy
+    // — same signal lastImportBySource() already returns in oauthStore.
+    const cutoff = sinceParam ?? (
+      await query<{ last: Date | null }>(
+        `SELECT MAX(updated_at) AS last FROM items WHERE source_type = $1`,
+        [sourceType],
+      )
+    ).rows[0]?.last?.toISOString() ?? null;
+
+    if (!cutoff) {
+      // Never imported — nothing to drift from.
+      return res.json({ source_type: sourceType, cutoff: null, removed: [] });
+    }
+
+    // Drift = items that exist for this source_type, were last touched
+    // before the cutoff, and whose source_id wasn't carried forward in the
+    // most recent import. We treat that as: updated_at strictly less than
+    // the cutoff. Connectors all upsert on (source_type, source_id), so a
+    // row that's still on the old `updated_at` is one the upstream no
+    // longer returned.
+    const { rows } = await query<DriftRow>(
+      `SELECT id, title, url, source_type, source_id, updated_at
+       FROM items
+       WHERE source_type = $1
+         AND source_id IS NOT NULL
+         AND updated_at < $2
+       ORDER BY updated_at DESC
+       LIMIT 500`,
+      [sourceType, cutoff],
+    );
+
+    res.json({
+      source_type: sourceType,
+      cutoff,
+      removed: rows.map((r) => ({ ...r, updated_at: r.updated_at.toISOString() })),
+    });
+  } catch (e) {
+    console.error(`[drift] ${sourceType}:`, e);
+    res.status(500).json({ error: (e as Error).message });
+  }
+});
+
+export default router;

@@ -2,6 +2,7 @@
 import { ref, onMounted, watch } from 'vue';
 import FacetsView from './components/FacetsView.vue';
 import SetupView from './components/SetupView.vue';
+import DriftBanner from './components/DriftBanner.vue';
 import { useToast } from './composables/useToast';
 import { exportJson, exportHtml, clearItems } from './api';
 
@@ -121,6 +122,8 @@ function handleRetry() {
     </header>
 
     <FacetsView v-if="!isInitializing" />
+
+    <DriftBanner v-if="!isInitializing" />
 
     <SetupView :open="showSetup" @close="showSetup = false" />
   </div>

@@ -3,7 +3,11 @@
 // OAuth start/callback logic was moved to routes/oauth_callbacks.ts so tokens
 // can persist into oauth_tokens instead of being base64'd into a redirect URL.
 //
-// POST /api/import/:source — run the configured source's connector.
+// POST /api/import/:source — run the configured source's connector. Each
+// handler wraps the connector in runWithDrift() so the response includes
+// { added, removed, unchanged, totalBefore, totalAfter, sampleRemoved } —
+// the "did the upstream drop anything since last import" signal the user
+// asked for in Phase 3 #4.
 
 import { Router } from 'express';
 import { importStars } from '../connectors/github.js';
@@ -19,6 +23,7 @@ import { importReddit } from '../connectors/reddit.js';
 import { importX } from '../connectors/x.js';
 import { importSpotify } from '../connectors/spotify.js';
 import { importYouTubeWatchLater } from '../connectors/youtube_watchlater.js';
+import { runWithDrift } from '../ai/drift.js';
 
 import path from 'path';
 import fs from 'fs';
@@ -28,8 +33,8 @@ const router = Router();
 
 router.post('/github', async (_req, res) => {
   try {
-    const imported = await importStars();
-    res.json({ success: true, imported, message: `Imported ${imported} GitHub stars` });
+    const { result, drift } = await runWithDrift(['github_star'], () => importStars());
+    res.json({ success: true, imported: result, drift, message: `Imported ${result} GitHub stars` });
   } catch (e) {
     console.error('GitHub import error:', e);
     res.status(500).json({ error: (e as Error).message });
@@ -42,8 +47,8 @@ router.post('/chrome', async (req, res) => {
     if (!bookmarks?.roots) {
       return res.status(400).json({ error: 'Invalid bookmarks file format' });
     }
-    const imported = await importBookmarks(bookmarks);
-    res.json({ success: true, imported, message: 'Imported Chrome bookmarks' });
+    const { result, drift } = await runWithDrift(['chrome_bookmark'], () => importBookmarks(bookmarks));
+    res.json({ success: true, imported: result, drift, message: 'Imported Chrome bookmarks' });
   } catch (e) {
     console.error('Chrome import error:', e);
     res.status(500).json({ error: 'Failed to import Chrome bookmarks' });
@@ -52,8 +57,8 @@ router.post('/chrome', async (req, res) => {
 
 router.post('/bluesky', async (_req, res) => {
   try {
-    const imported = await importBluesky();
-    res.json({ success: true, imported, message: `Imported ${imported} Bluesky follows` });
+    const { result, drift } = await runWithDrift(['bluesky_follow'], () => importBluesky());
+    res.json({ success: true, imported: result, drift, message: `Imported ${result} Bluesky follows` });
   } catch (e) {
     console.error('Bluesky import error:', e);
     res.status(500).json({ error: (e as Error).message });
@@ -62,8 +67,8 @@ router.post('/bluesky', async (_req, res) => {
 
 router.post('/youtube/import', async (_req, res) => {
   try {
-    const imported = await importSubscriptions();
-    res.json({ success: true, imported, message: `Imported ${imported} YouTube subscriptions` });
+    const { result, drift } = await runWithDrift(['youtube_subscription'], () => importSubscriptions());
+    res.json({ success: true, imported: result, drift, message: `Imported ${result} YouTube subscriptions` });
   } catch (e) {
     console.error('YouTube import error:', e);
     res.status(500).json({ error: (e as Error).message });
@@ -80,13 +85,17 @@ router.post('/facebook/upload', async (req, res) => {
     const tempFile = path.join(tempDir, 'export.json');
     fs.writeFileSync(tempFile, JSON.stringify(exportData, null, 2));
     try {
-      const result = await importFacebookExport(tempFile);
+      const { result, drift } = await runWithDrift(
+        ['facebook_page', 'facebook_group'],
+        () => importFacebookExport(tempFile),
+      );
       res.json({
         success: true,
         imported: result.pagesImported + result.groupsImported,
         pagesImported: result.pagesImported,
         groupsImported: result.groupsImported,
         method: result.method,
+        drift,
         message: `Imported ${result.pagesImported} pages and ${result.groupsImported} groups from Facebook export`,
       });
     } finally {
@@ -103,8 +112,17 @@ router.post('/facebook/upload', async (req, res) => {
 // oauth_tokens; falls back to error if not configured).
 router.post('/facebook', async (_req, res) => {
   try {
-    const result = await importFacebook();
-    res.json({ success: true, ...result });
+    const { result, drift } = await runWithDrift(
+      ['facebook_page', 'facebook_group'],
+      () => importFacebook(),
+    );
+    res.json({
+      success: true,
+      pagesImported: result.pagesImported,
+      groupsImported: result.groupsImported,
+      method: result.method,
+      drift,
+    });
   } catch (e: unknown) {
     const msg = e instanceof Error ? e.message : String(e);
     if (msg.startsWith('FALLBACK:')) {
@@ -121,8 +139,11 @@ router.post('/facebook', async (_req, res) => {
 
 router.post('/mastodon', async (_req, res) => {
   try {
-    const result = await importMastodon();
-    res.json({ success: true, ...result });
+    const { result, drift } = await runWithDrift(
+      ['mastodon_favourite', 'mastodon_follow'],
+      () => importMastodon(),
+    );
+    res.json({ success: true, ...result, drift });
   } catch (e) {
     console.error('Mastodon import error:', e);
     res.status(500).json({ error: (e as Error).message });
@@ -131,8 +152,11 @@ router.post('/mastodon', async (_req, res) => {
 
 router.post('/reddit', async (_req, res) => {
   try {
-    const result = await importReddit();
-    res.json({ success: true, ...result });
+    const { result, drift } = await runWithDrift(
+      ['reddit_subreddit', 'reddit_save'],
+      () => importReddit(),
+    );
+    res.json({ success: true, ...result, drift });
   } catch (e) {
     console.error('Reddit import error:', e);
     res.status(500).json({ error: (e as Error).message });
@@ -141,8 +165,11 @@ router.post('/reddit', async (_req, res) => {
 
 router.post('/x', async (_req, res) => {
   try {
-    const result = await importX();
-    res.json({ success: true, ...result });
+    const { result, drift } = await runWithDrift(
+      ['x_bookmark', 'x_like', 'x_follow'],
+      () => importX(),
+    );
+    res.json({ success: true, ...result, drift });
   } catch (e) {
     console.error('X import error:', e);
     res.status(500).json({ error: (e as Error).message });
@@ -151,8 +178,11 @@ router.post('/x', async (_req, res) => {
 
 router.post('/spotify', async (_req, res) => {
   try {
-    const result = await importSpotify();
-    res.json({ success: true, ...result });
+    const { result, drift } = await runWithDrift(
+      ['spotify_artist', 'spotify_save'],
+      () => importSpotify(),
+    );
+    res.json({ success: true, ...result, drift });
   } catch (e) {
     console.error('Spotify import error:', e);
     res.status(500).json({ error: (e as Error).message });
@@ -161,8 +191,8 @@ router.post('/spotify', async (_req, res) => {
 
 router.post('/youtube_watchlater/import', async (_req, res) => {
   try {
-    const result = await importYouTubeWatchLater();
-    res.json({ success: true, ...result });
+    const { result, drift } = await runWithDrift(['youtube_watchlater'], () => importYouTubeWatchLater());
+    res.json({ success: true, ...result, drift });
   } catch (e) {
     console.error('YouTube Watch Later import error:', e);
     res.status(500).json({ error: (e as Error).message });
