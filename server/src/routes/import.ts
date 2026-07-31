@@ -23,6 +23,9 @@ import { importReddit } from '../connectors/reddit.js';
 import { importX } from '../connectors/x.js';
 import { importSpotify } from '../connectors/spotify.js';
 import { importYouTubeWatchLater } from '../connectors/youtube_watchlater.js';
+import { importPocketCsv } from '../connectors/pocket.js';
+import { importWallabagJson } from '../connectors/wallabag.js';
+import { importOpml } from '../connectors/opml.js';
 import { runWithDrift } from '../ai/drift.js';
 
 import path from 'path';
@@ -195,6 +198,63 @@ router.post('/youtube_watchlater/import', async (_req, res) => {
     res.json({ success: true, ...result, drift });
   } catch (e) {
     console.error('YouTube Watch Later import error:', e);
+    res.status(500).json({ error: (e as Error).message });
+  }
+});
+
+// Pocket / Wallabag / OPML are file-upload-only — no live API. Caller POSTs
+// { content: "..." } with the raw export text. Same shape as the Chrome
+// upload path; the body limit (10mb) is set in server/src/index.ts.
+router.post('/pocket', async (req, res) => {
+  try {
+    const content = typeof req.body?.content === 'string' ? req.body.content : null;
+    if (!content) return res.status(400).json({ error: 'Expected { content: "..." } with the Pocket CSV text' });
+    const { result, drift } = await runWithDrift(['pocket_save'], () => importPocketCsv(content));
+    res.json({
+      success: true,
+      imported: result.items,
+      skippedDeleted: result.skippedDeleted,
+      drift,
+      message: `Imported ${result.items} Pocket saves (skipped ${result.skippedDeleted} deleted)`,
+    });
+  } catch (e) {
+    console.error('Pocket import error:', e);
+    res.status(500).json({ error: (e as Error).message });
+  }
+});
+
+router.post('/wallabag', async (req, res) => {
+  try {
+    const content = typeof req.body?.content === 'string' ? req.body.content : null;
+    if (!content) return res.status(400).json({ error: 'Expected { content: "..." } with the Wallabag JSON text' });
+    const { result, drift } = await runWithDrift(['wallabag_entry', 'wallabag_star'], () => importWallabagJson(content));
+    res.json({
+      success: true,
+      imported: result.items,
+      stars: result.stars,
+      drift,
+      message: `Imported ${result.items} Wallabag entries (${result.stars} starred)`,
+    });
+  } catch (e) {
+    console.error('Wallabag import error:', e);
+    res.status(500).json({ error: (e as Error).message });
+  }
+});
+
+router.post('/opml', async (req, res) => {
+  try {
+    const content = typeof req.body?.content === 'string' ? req.body.content : null;
+    if (!content) return res.status(400).json({ error: 'Expected { content: "..." } with the OPML XML text' });
+    const { result, drift } = await runWithDrift(['opml_subscription'], () => importOpml(content));
+    res.json({
+      success: true,
+      imported: result.items,
+      categories: result.categories,
+      drift,
+      message: `Imported ${result.items} OPML subscriptions across ${result.categories} folders`,
+    });
+  } catch (e) {
+    console.error('OPML import error:', e);
     res.status(500).json({ error: (e as Error).message });
   }
 });

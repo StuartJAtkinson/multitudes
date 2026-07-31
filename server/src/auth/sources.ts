@@ -6,12 +6,12 @@
 // what the SetupView needs to render one card per source and what the
 // setup.ts routes need to validate POST /credentials/:source calls.
 
-export type SourceKind = 'token' | 'oauth';
+export type SourceKind = 'token' | 'oauth' | 'upload';
 
 export interface SourceDef {
   id: string;                          // canonical id used as route param + oauth_tokens.source
   label: string;                       // human label for the card
-  kind: SourceKind;                    // 'token' = body POST; 'oauth' = Connect button + redirect dance
+  kind: SourceKind;                    // 'token' = body POST; 'oauth' = Connect button + redirect dance; 'upload' = file picker
   help: string;                        // short guidance shown under the input/button
   helpUrl?: string;                    // optional "how to get a token" link
   tokenFallback?: {                    // OAuth sources that ALSO accept a token via Setup
@@ -19,6 +19,11 @@ export interface SourceDef {
     bodyKey?: string;                  //   field name in the POST body (default 'token')
     helpUrl?: string;                  //   "where to get the token" deep link
     noRefresh?: boolean;               //   when true, the pasted token is single-use (no refresh expected)
+  };
+  // 'upload' kind: how the file is read. The SetupCard renders a file picker,
+  // reads the file as text, and POSTs it to /api/import/:id with { content: <text> }.
+  upload?: {
+    accept: string;                    // <input accept="..."> filter
   };
 }
 
@@ -34,8 +39,30 @@ export const SOURCES: SourceDef[] = [
   {
     id: 'chrome',
     label: 'Chrome Bookmarks',
-    kind: 'token',
+    kind: 'upload',
     help: 'Upload Bookmarks JSON exported from chrome://bookmarks → Bookmark Manager → ⋯ → Export.',
+    upload: { accept: '.json,application/json' },
+  },
+  {
+    id: 'pocket',
+    label: 'Pocket',
+    kind: 'upload',
+    help: 'Upload the CSV exported from Pocket (Settings → Export → Save → CSV).',
+    upload: { accept: '.csv,text/csv' },
+  },
+  {
+    id: 'wallabag',
+    label: 'Wallabag',
+    kind: 'upload',
+    help: 'Upload the JSON exported from Wallabag (Settings → Export → JSON).',
+    upload: { accept: '.json,application/json' },
+  },
+  {
+    id: 'opml',
+    label: 'OPML / RSS / YouTube channels',
+    kind: 'upload',
+    help: 'Upload an OPML 2.0 file from any reader — covers blog feeds, YouTube channel subscriptions, podcasts.',
+    upload: { accept: '.opml,.xml,text/xml,application/xml' },
   },
   {
     id: 'bluesky',

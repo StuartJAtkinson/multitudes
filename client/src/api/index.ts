@@ -263,6 +263,16 @@ export async function importYouTube(): Promise<ApiResponse<WithDrift<{ success: 
   return fetchApi('/import/youtube/import', { method: 'POST' });
 }
 
+// File-upload importers. Caller passes the raw text of the exported file;
+// server POSTs it through the relevant connector. The same body is valid for
+// all three — they're differ only in which server-side connector parses it.
+export async function importPocketWallabagOpml(
+  source: 'pocket' | 'wallabag' | 'opml',
+  content: string,
+): Promise<ApiResponse<WithDrift<{ success: boolean; imported: number; message: string }>>> {
+  return fetchApi(`/import/${source}`, { method: 'POST', body: JSON.stringify({ content }) });
+}
+
 export async function importFacebookExport(): Promise<ApiResponse<WithDrift<{ success: boolean; imported: number; pagesImported: number; groupsImported: number; method: string; message: string }>>> {
   // Uploads the JSON body provided. Most callers will go through the Setup card
   // for the upload-after-fallback case (Facebook API is permission-blocked for
@@ -280,7 +290,7 @@ export async function importFacebookExport(): Promise<ApiResponse<WithDrift<{ su
 export interface SetupSource {
   id: string;
   label: string;
-  kind: 'token' | 'oauth';
+  kind: 'token' | 'oauth' | 'upload';
   help: string;
   helpUrl?: string;
   // Optional — present iff the source accepts a manually-pasted token as
@@ -291,6 +301,11 @@ export interface SetupSource {
     bodyKey?: string;
     helpUrl?: string;
     noRefresh?: boolean;
+  };
+  // Optional — present iff kind === 'upload'. The card renders a file
+  // picker and POSTs the file body straight to /api/import/:id.
+  upload?: {
+    accept: string;
   };
 }
 

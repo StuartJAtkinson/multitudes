@@ -2,7 +2,7 @@
 import { ref, computed } from 'vue';
 import { useSetup, iconForSource } from '../composables/useSetup';
 import { useToast } from '../composables/useToast';
-import type { SetupSource } from '../api';
+import { importPocketWallabagOpml, type SetupSource } from '../api';
 
 const props = defineProps<{ source: SetupSource }>();
 const emit = defineEmits<{ (e: 'changed'): void }>();
@@ -46,6 +46,38 @@ const configuredRedirectUri = ref<string | null>(null);
 
 const configured = computed(() => setup.isConfigured(props.source.id));
 const hasTokenFallback = computed(() => !!props.source.tokenFallback);
+// 'upload' kind sources (Chrome, Pocket, Wallabag, OPML) don't have a
+// credential to save — the card reads the file as text and POSTs straight to
+// /api/import/:source. No token-fields, no OAuth dance.
+const isUpload = computed(() => props.source.kind === 'upload');
+const uploadInput = ref<HTMLInputElement | null>(null);
+const uploading = ref(false);
+
+async function pickUpload() { uploadInput.value?.click(); }
+
+async function onUploadChosen(ev: Event) {
+  const input = ev.target as HTMLInputElement;
+  const file = input.files?.[0];
+  if (!file) return;
+  uploading.value = true;
+  try {
+    const content = await file.text();
+    // Upload-kind source ids are exactly 'pocket' | 'wallabag' | 'opml'.
+    const sid = props.source.id as 'pocket' | 'wallabag' | 'opml';
+    const res = await importPocketWallabagOpml(sid, content);
+    if (res.error) {
+      toast.showToast(`${props.source.label}: ${res.error}`, 'error');
+    } else if (res.data) {
+      const r = res.data as { imported: number; message?: string };
+      toast.showToast(r.message ?? `Imported ${r.imported} ${props.source.label} items`, 'success');
+      window.dispatchEvent(new Event('multitudes:data-changed'));
+    }
+  } finally {
+    uploading.value = false;
+    if (uploadInput.value) uploadInput.value.value = '';
+  }
+}
+
 const tokenFieldKey = computed(() => props.source.tokenFallback?.bodyKey ?? 'token');
 const tokenFieldLabel = computed(() => {
   if (!props.source.tokenFallback) return 'Token';
@@ -54,14 +86,10 @@ const tokenFieldLabel = computed(() => {
 });
 
 async function save() {
-  // For chrome, "saving" means "browse for the bookmarks file". The Setup
-  // card doesn't ingest it — that's still a separate action on the imports
-  // page; here we just acknowledge the file is selected. ponytail: chrome's
-  // credential store for the JSON is intentionally trivial.
-  if (props.source.id === 'chrome') {
-    toast.showToast('Chrome uploads via the existing import flow; the file picker still lives there', 'success');
-    return;
-  }
+  // Upload-kind sources (Chrome, Pocket, Wallabag, OPML): the "Save" button
+  // becomes "Upload & import" — it opens the file picker, the file is read
+  // inline and POSTed to the import route. No credential store is touched.
+  if (isUpload.value) { pickUpload(); return; }
   // OAuth-source token-fallback path: a single field that's either `token`
   // or `accessToken` depending on the source. Stores it under the same
   // key the POST route will pickle into oauth_tokens.
@@ -151,6 +179,9 @@ function lastImportLabel(): string | null {
     x: 'x_follow',
     spotify: 'spotify_artist',
     chrome: 'chrome_bookmark',
+    pocket: 'pocket_save',
+    wallabag: 'wallabag_entry',
+    opml: 'opml_subscription',
   };
   const last = setup.status.value?.last_import?.[map[props.source.id] ?? ''];
   if (!last) return null;
@@ -198,11 +229,20 @@ function lastImportLabel(): string | null {
       </div>
     </template>
 
-    <!-- Chrome: the import flow is unchanged (file upload). Just link to it. -->
-    <template v-else-if="source.id === 'chrome'">
+    <!-- Upload-kind: file picker → POST /api/import/:source. -->
+    <template v-else-if="isUpload">
       <div class="actions">
-        <button class="primary" disabled>Upload via existing flow</button>
+        <button class="primary" :disabled="uploading" @click="pickUpload">
+          {{ uploading ? 'Importing…' : 'Upload & import' }}
+        </button>
       </div>
+      <input
+        ref="uploadInput"
+        type="file"
+        class="hidden-file-input"
+        :accept="source.upload?.accept ?? ''"
+        @change="onUploadChosen"
+      />
     </template>
 
     <!-- OAuth-kind source -->
@@ -411,5 +451,9 @@ function lastImportLabel(): string | null {
   border-radius: 6px;
   font: inherit;
   font-size: 0.875rem;
+}
+
+.hidden-file-input {
+  display: none;
 }
 </style>
