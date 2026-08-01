@@ -1,10 +1,16 @@
 // Source types from the backend
-export type SourceType = 
-  | 'chrome_bookmark' 
-  | 'github_star' 
-  | 'bluesky_follow' 
-  | 'youtube_subscription' 
-  | 'facebook_like' 
+export type SourceType =
+  | 'chrome_bookmark'
+  | 'github_star'
+  | 'bluesky_follow'
+  | 'youtube_subscription'
+  | 'youtube_watchlater'
+  | 'facebook_like'
+  | 'facebook_page'
+  | 'mastodon_follow'
+  | 'reddit_subreddit'
+  | 'x_follow'
+  | 'spotify_artist'
   | 'manual';
 
 // Item model from backend
