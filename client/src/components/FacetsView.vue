@@ -857,7 +857,7 @@ function entityName(id: string): string {
 .error { color: #dc2626; }
 
 .btn-primary {
-  padding: 6px 14px;
+  padding: 6px 12px;
   background: #1a1a1a;
   color: #fff;
   border: none;
@@ -868,7 +868,7 @@ function entityName(id: string): string {
 .btn-primary:hover:not(:disabled) { background: #333; }
 .btn-primary:disabled { background: #adb5bd; cursor: not-allowed; }
 .btn-secondary {
-  padding: 6px 14px;
+  padding: 6px 12px;
   background: #fff;
   border: 1px solid #ced4da;
   border-radius: 4px;

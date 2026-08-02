@@ -125,7 +125,7 @@ watch(() => props.open, (v) => { if (v) void setup.refresh(); });
   border-radius: 0 0 12px 12px;
 }
 .modal-footer button {
-  padding: 8px 16px;
+  padding: 6px 12px;
   border: 1px solid #ced4da;
   border-radius: 6px;
   background: #fff;

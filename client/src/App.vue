@@ -213,7 +213,7 @@ function handleRetry() {
   margin-bottom: 12px;
 }
 .init-content button {
-  padding: 8px 16px;
+  padding: 6px 12px;
   border: 1px solid #ced4da;
   border-radius: 6px;
   background: #fff;
