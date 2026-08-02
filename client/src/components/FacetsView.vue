@@ -348,8 +348,8 @@ function entityName(id: string): string {
               <span v-if="s.entityIds.length > 5" class="entity-chip more">+{{ s.entityIds.length - 5 }} more</span>
             </div>
             <div class="suggestion-actions">
-              <button class="btn-primary" @click="acceptSuggestion(s)">Accept</button>
               <button class="btn-secondary" @click="dismissSuggestion(s)">Dismiss</button>
+              <button class="btn-primary" @click="acceptSuggestion(s)">Accept</button>
             </div>
           </li>
         </ul>
@@ -378,8 +378,8 @@ function entityName(id: string): string {
               </span>
             </div>
             <div class="suggestion-actions">
-              <button class="btn-primary" @click="acceptMerge(m)">Accept merge</button>
               <button class="btn-secondary" @click="dismissMerge(m)">Dismiss</button>
+              <button class="btn-primary" @click="acceptMerge(m)">Accept merge</button>
             </div>
           </li>
         </ul>
