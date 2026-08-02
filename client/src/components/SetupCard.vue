@@ -323,8 +323,8 @@ function lastImportLabel(): string | null {
   border-radius: 999px;
 }
 .status-pill.ok {
-  background: #e6f5ea;
-  color: #1e7a3a;
+  background: #dcfce7;
+  color: #166534;
 }
 .status-pill.none {
   background: #f1f1f1;
