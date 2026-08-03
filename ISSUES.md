@@ -27,9 +27,9 @@
 
 ### UX-standardization (2026-07-31)
 
-- [ ] **Stale pre-rename references to "Data Reclaimer"** — `client/src/style.css:1`'s comment still says "Global styles for Data Reclaimer", and both `package.json` files are named `data-reclaimer*`, left over from before the project was renamed to "Multitudes". Update the comment and package names.
 
 ## Resolved
+- [x] **Stale pre-rename references to "Data Reclaimer"** — `client/src/style.css:1`'s comment still says "Global styles for Data Reclaimer", and both `package.json` files are named `data-reclaimer*`, left over from before the project was renamed to "Multitudes". Update the comment and package names. — auto-continue *(resolved 2026-08-03)*
 - [x] **Same destructive action, different border-colour strength** — `App.vue:187` `.import-btn.danger { border-color:#f0d4d4 }` (pale) vs `SetupCard.vue:351` `.actions button.danger { border-color:#dc2626 }` (saturated). Same red text in both, different border weight for equivalent destructive controls — pick one. — auto-continue *(resolved 2026-08-03)*
 - [x] **One heading skips the site-wide Georgia-serif heading treatment** — every other h1/h2 sets `font-family:'Georgia',serif; font-weight:400` (`App.vue:145-150,205-210`; `FacetsView.vue:648-654,785-790`; `SetupView.vue:81-86`) except `FacetsView.vue:517` `.sidebar-header h2`, which inherits the sans-serif stack and uses a one-off colour `#212529` instead of the body's `#1a1a1a`. Align it to match its siblings. — auto-continue *(resolved 2026-08-03)*
 - [x] **Three different padding values for "the standard button"** — `6px 12px` (`App.vue:169`, `SetupCard.vue:327`) vs `6px 14px` (`FacetsView.vue:860,871` `.btn-primary`/`.btn-secondary`) vs `8px 16px` (`SetupView.vue:128`, `App.vue:216`). Pick one. — auto-continue *(resolved 2026-08-02)*
