@@ -1,5 +1,5 @@
 {
-  "name": "data-reclaimer",
+  "name": "multitudes",
   "version": "1.0.0",
   "description": "Aggregate, organize, and migrate digital footprint data to self-hosted alternatives",
   "main": "dist/server/index.js",
