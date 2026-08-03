@@ -184,7 +184,7 @@ function handleRetry() {
 }
 .import-btn.danger {
   color: #dc2626;
-  border-color: #f0d4d4;
+  border-color: #dc2626;
 }
 .import-btn.danger:hover {
   background: #fef2f2;
