@@ -514,7 +514,7 @@ function entityName(id: string): string {
   justify-content: space-between;
   align-items: center;
 }
-.sidebar-header h2 { margin: 0; font-size: 1.25rem; color: #212529; }
+.sidebar-header h2 { margin: 0; font-size: 1.25rem; font-family: 'Georgia', serif; font-weight: 400; color: #1a1a1a; }
 
 .icon-btn {
   width: 28px;
