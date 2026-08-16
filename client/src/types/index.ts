@@ -112,6 +112,7 @@ export interface Entity {
   kind: 'person' | 'business' | 'product' | 'media';
   facetId: string | null;
   decided: boolean;
+  wikidataQid?: string | null;
   metadata: Record<string, unknown>;
   createdAt: Date;
   updatedAt: Date;
@@ -125,6 +126,7 @@ export interface UnassignedEntity {
   primaryHost: string | null;
   itemCount: number;
   decided: boolean;
+  wikidataQid?: string | null;
 }
 
 // A proposed facet from POST /api/facets/suggest
@@ -151,7 +153,7 @@ export interface SuggestResponse {
 export interface ProposedMerge {
   keepId: string;
   mergeIds: string[];
-  confidence: 'high' | 'medium';
+  confidence: 'high' | 'medium' | 'wikidata';
   rationale: string;
 }
 

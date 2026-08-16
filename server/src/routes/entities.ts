@@ -18,12 +18,14 @@ router.get('/', async (req, res) => {
     if (unassigned === 'true') {
       // Use the live view so we get item_count + primary_host for free.
       sql = `SELECT id, name, kind, primary_host AS "primaryHost",
-                    item_count AS "itemCount", decided
+                    item_count AS "itemCount", decided,
+                    wikidata_qid AS "wikidataQid"
              FROM v_unassigned_entities
              ORDER BY item_count DESC, name`;
     } else {
       sql = `SELECT id, name, kind, facet_id AS "facetId", decided, metadata,
-                    created_at AS "createdAt", updated_at AS "updatedAt"
+                    created_at AS "createdAt", updated_at AS "updatedAt",
+                    wikidata_qid AS "wikidataQid"
              FROM entities
              WHERE 1=1`;
       if (facetId) {
@@ -47,7 +49,8 @@ router.get('/:id', async (req, res) => {
   try {
     const result = await query(
       `SELECT id, name, kind, facet_id AS "facetId", decided, metadata,
-              created_at AS "createdAt", updated_at AS "updatedAt"
+              created_at AS "createdAt", updated_at AS "updatedAt",
+              wikidata_qid AS "wikidataQid"
        FROM entities WHERE id = $1`,
       [req.params.id]
     );

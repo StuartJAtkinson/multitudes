@@ -450,6 +450,7 @@ function entityName(id: string): string {
             <th>Kind</th>
             <th v-if="!selectedIsFacet">Host</th>
             <th v-if="!selectedIsFacet" style="width: 220px;">Assign to</th>
+            <th>Wikidata</th>
             <th style="width: 100px;">Actions</th>
           </tr>
         </thead>
@@ -463,6 +464,17 @@ function entityName(id: string): string {
                 <option value="">— pick facet —</option>
                 <option v-for="f in facets" :key="f.id" :value="f.id">{{ f.name }}</option>
               </select>
+            </td>
+            <td>
+              <a
+                v-if="e.wikidataQid"
+                :href="`https://www.wikidata.org/wiki/${e.wikidataQid}`"
+                target="_blank"
+                rel="noreferrer"
+                class="wikidata-qid"
+                :title="`Wikidata ${e.wikidataQid}`"
+              >{{ e.wikidataQid }} ↗</a>
+              <span v-else class="wikidata-empty">—</span>
             </td>
             <td class="row-actions">
               <button class="row-action" @click="handleRenameEntity(e)" title="Rename">✎</button>
@@ -712,6 +724,7 @@ function entityName(id: string): string {
 }
 .dedupe-conf.high { background: #dcfce7; color: #166534; }
 .dedupe-conf.medium { background: #fef3c7; color: #92400e; }
+.dedupe-conf.wikidata { background: #ede9fe; color: #5b21b6; }
 .dedupe-rationale { font-size: 0.75rem; color: #475569; margin-top: 2px; }
 .dedupe-mergees { margin-top: 6px; display: flex; align-items: center; flex-wrap: wrap; gap: 4px; }
 .dedupe-arrow { color: #94a3b8; font-size: 0.875rem; }
@@ -759,6 +772,23 @@ function entityName(id: string): string {
 .kind-pill.business { background: #fef3c7; color: #92400e; }
 .kind-pill.product { background: #dcfce7; color: #166534; }
 .kind-pill.media { background: #fce7f3; color: #9d174d; }
+
+/* Wikidata QID column — monospaced badge linking out to wikidata.org.
+   Visible noise per the locked UX decision: the user picks the trade-off
+   (transparency over quietness) in the P4 review. */
+.wikidata-qid {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 0.75rem;
+  color: var(--color-accent);
+  text-decoration: none;
+}
+.wikidata-qid:hover {
+  text-decoration: underline;
+}
+.wikidata-empty {
+  color: var(--color-faint);
+  font-size: 0.75rem;
+}
 
 .entity-table select {
   width: 100%;
