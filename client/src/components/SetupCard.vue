@@ -259,7 +259,7 @@ function lastImportLabel(): string | null {
       </div>
 
       <!-- Inline diagnose panel — set when Connect fails -->
-      <div v-if="diagnoseHint" class="diagnose-panel">
+      <div v-if="diagnoseHint" class="notice diagnose-panel">
         <strong>Diagnose</strong>
         <p v-if="configuredRedirectUri">
           Server sends redirect_uri = <code>{{ configuredRedirectUri }}</code>
@@ -402,10 +402,8 @@ function lastImportLabel(): string | null {
 .btn-tiny { font-size: 0.7rem !important; padding: 4px 8px !important; }
 
 .diagnose-panel {
-  background: #fff7ed;
-  border: 1px solid #fdba74;
-  border-radius: 6px;
-  padding: 10px 12px;
+  /* Visual surface + radius + padding now come from the global `.notice`
+     class in style.css. Keep only the diagnose-specific layout + typography. */
   font-size: 0.8125rem;
   display: flex;
   flex-direction: column;

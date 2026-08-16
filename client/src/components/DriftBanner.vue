@@ -43,12 +43,12 @@ onUnmounted(() => window.removeEventListener('multitudes:data-changed', onDataCh
 </script>
 
 <template>
-  <div v-if="loading && sources.length === 0" class="drift-banner muted">Loading drift…</div>
+  <div v-if="loading && sources.length === 0" class="notice drift-banner muted">Loading drift…</div>
   <div
     v-for="s in sources.filter((x) => x.removed > 0)"
     v-else-if="sources.length > 0"
     :key="s.source_type"
-    class="drift-banner"
+    class="notice drift-banner"
   >
     <div class="drift-summary">
       <strong>{{ s.source_type }}</strong>:
@@ -69,11 +69,9 @@ onUnmounted(() => window.removeEventListener('multitudes:data-changed', onDataCh
 
 <style scoped>
 .drift-banner {
-  background: #fff7ed;
-  border: 1px solid #fed7aa;
+  /* Visual surface + radius + padding now come from the global `.notice`
+     class in style.css. Keep only the drift-banner-specific overrides below. */
   color: #7c2d12;
-  padding: 10px 16px;
-  border-radius: 8px;
   margin: 0 1.5rem 1rem;
   font-size: 0.875rem;
 }

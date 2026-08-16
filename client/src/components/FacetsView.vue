@@ -332,7 +332,7 @@ function entityName(id: string): string {
         </p>
       </div>
 
-      <div v-if="!selectedIsAllItems && suggestions && suggestions.facets.length > 0" class="suggestions-panel">
+      <div v-if="!selectedIsAllItems && suggestions && suggestions.facets.length > 0" class="notice suggestions-panel">
         <header class="suggestions-header">
           <h3>Suggested facets</h3>
           <span class="suggestions-meta">{{ suggestions.source }} · {{ suggestions.facets.length }} groups</span>
@@ -655,10 +655,10 @@ function entityName(id: string): string {
 .entity-count { color: #6c757d; font-size: 0.875rem; }
 
 .suggestions-panel {
-  background: #fff8e1;
-  border: 1px solid #f6e05e;
-  border-radius: 8px;
-  padding: 12px 16px;
+  /* Visual surface + border + radius + padding now come from the global
+     `.notice` class in style.css (was previously a distinct yellow
+     palette; consolidated to the canonical orange one). Keep only the
+     panel-specific inner-element styles below. */
 }
 .suggestions-header { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 8px; }
 .suggestions-header h3 { margin: 0; font-size: 1rem; }
