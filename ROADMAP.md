@@ -29,8 +29,13 @@ is mechanical.
 - [x] Email-side automation — `npm run provision:email` creates one Fastmail JMAP identity per facet (`<local-part>@<your-domain>`), single inbox many addresses; DNS verification gated by one manual pause (`scripts/provision-email.ts`)
 - [x] Re-import to detect drift
 
-## Later
-- [ ] More importers (Pocket, Wallabag, custom OPML/RSS for blogs/YouTube/etc.)
+## Phase 4 — Extend
+- [ ] Importers: Pocket, Wallabag, OPML/RSS (blogs, podcasts, YouTube channels)
 - [ ] Visualise facet overlaps
-- [ ] Embedding-based clustering (upgrade from token-overlap union-find to cosine)
-- [ ] Wikidata-backed entity resolution
+- [ ] Wikidata-backed entity resolution (next build target)
+
+*Phase 2 footnote:* embedding-based clustering (the cosine-upgrade from
+token-overlap union-find) shipped on 2026-07-27 via FEATURE-MATRIX §B —
+`server/src/ai/cluster.ts` now embeds entities and union-finds over a
+tunable cosine threshold, with the LLM confirm/refine pass kept. Tick it
+off the Phase 2 list when this footnote is refreshed.

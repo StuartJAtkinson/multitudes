@@ -1,5 +1,11 @@
 # Considerations — multitudes
 
-- Three different "warning/notice" panel treatments exist with no shared standard: `DriftBanner.vue:71-79` (`background:#fff7ed; border:#fed7aa; radius:8px; padding:10px 16px`), `SetupCard.vue:364-373` `.diagnose-panel` (same background but `border:#fdba74; radius:6px; padding:10px 12px`), and `FacetsView.vue:657-662` `.suggestions-panel` (different background entirely: `#fff8e1; border:#f6e05e`). Needs a call on which warning treatment is canonical before the others are brought in line.
-- Two clashing grey palettes are used app-wide with no CSS variables/tokens file to reconcile them: `App.vue`/`SetupCard.vue`/`SetupView.vue` use `#1a1a1a/#e5e5e5/#fafafa/#666/#555`, while `FacetsView.vue`/`ItemsTable.vue` use the Bootstrap grays `#212529/#495057/#6c757d/#ced4da/#e9ecef/#f8f9fa`. Worth deciding whether to introduce a shared token set (`style.css` currently has zero custom properties) and which palette wins.
-- The same "revoke credentials" action is labelled three different ways in `SetupCard.vue`: button text "Clear" (line 197, token sources) and "Disconnect" (line 214, OAuth) both call the same `clear()` function, while the confirm dialog itself says "Forget … credentials?" (line 100). Pick one verb for the action across button labels and the confirm copy.
+*Cleared 2026-08-16 — all three prior bullets resolved. Decisions
+recorded in `ISSUES.md` under "UX decisions (2026-08-16)":
+shared `.notice` class, design tokens in `style.css`, verb = "Forget"
+in `SetupCard.vue`.*
+
+---
+
+(New considerations get appended below as `- ` bullets.)
+

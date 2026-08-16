@@ -225,7 +225,7 @@ function lastImportLabel(): string | null {
       <div class="actions">
         <button class="primary" @click="save">Save</button>
         <button v-if="configured" @click="test" :disabled="testing">{{ testing ? 'Testing…' : 'Test' }}</button>
-        <button v-if="configured" class="danger" @click="clear">Clear</button>
+        <button v-if="configured" class="danger" @click="clear">Forget</button>
       </div>
     </template>
 
@@ -251,7 +251,7 @@ function lastImportLabel(): string | null {
         <button v-if="!configured" class="primary" @click="connect">Connect</button>
         <template v-else>
           <button @click="test" :disabled="testing">{{ testing ? 'Testing…' : 'Test' }}</button>
-          <button class="danger" @click="clear">Disconnect</button>
+          <button class="danger" @click="clear">Forget</button>
         </template>
         <button v-if="hasTokenFallback && !configured" class="btn-secondary btn-tiny" @click="showTokenFallback = !showTokenFallback">
           {{ showTokenFallback ? 'Hide token input' : 'Or paste a token' }}

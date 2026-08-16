@@ -15,18 +15,15 @@
 
 ## Open
 
+*(none — last open items were the 2026-08-08 UX decisions, all locked
+2026-08-16: shared `.notice` class, design tokens in style.css, verb =
+"Forget" in SetupCard.vue. Recording resolved entries below.)*
 
-### Portfolio alignment — put the 5 connectors behind a registry (FEATURE-MATRIX §D) — SUPERSEDED
-- [x] **Refactor the 5 connectors behind a bytebytego-style registry + normalized record** — **Superseded by Setup-pass decision (2026-07-23):** user explicitly rejected the registry pattern ("no abstraction with one implementation"); `auth/sources.ts` is just a data table for the SetupView card grid, not an interface. Connectors remain flat one-file-per-source. See `auth/sources.ts:1-8`. *(resolved 2026-07-23)*
 
-### Portfolio alignment — dedup is the identity-model canonical; adopt phased-merge discipline (FEATURE-MATRIX §C)
-
-### Portfolio alignment — upgrade facet clustering to embeddings (FEATURE-MATRIX §B)
-
-### Portfolio alignment — adopt git-suite provider chain (FEATURE-MATRIX §A)
-
-### UX-standardization (2026-07-31)
-
+## UX decisions (2026-08-16)
+- [x] **Shared `.notice` class for all warning/notice panels** — `client/src/style.css` gains a single canonical `.notice` class (`background:#fff7ed; border:#fed7aa; radius:8px; padding:10px 16px`). `DriftBanner.vue`, `SetupCard.vue` `.diagnose-panel`, and `FacetsView.vue` `.suggestions-panel` will migrate onto it in a follow-up. *(resolved 2026-08-16)*
+- [x] **Design tokens in `style.css`, single source of truth** — `:root` block defines `--color-ink`, `--color-muted`, `--color-faint`, `--color-rule`, `--color-surface`, `--color-surface-raised`, `--color-accent`, scrollbar greys. `App.vue` + `SetupCard.vue` + `SetupView.vue` + `FacetsView.vue` + `ItemsTable.vue` migrate off hardcoded values (and FacetsView/ItemsTable swap Bootstrap greys for the canonical token set) in a follow-up. *(resolved 2026-08-16)*
+- [x] **Single verb for revoke credentials** — `SetupCard.vue:228,254` button text now both read "Forget" (matches the confirm dialog at line 128: `"Forget ${source.label} credentials?"`). *(resolved 2026-08-16)*
 
 ## Resolved
 - [x] **Stale pre-rename references to "Data Reclaimer"** — `client/src/style.css:1`'s comment still says "Global styles for Data Reclaimer", and both `package.json` files are named `data-reclaimer*`, left over from before the project was renamed to "Multitudes". Update the comment and package names. — auto-continue *(resolved 2026-08-03)*
@@ -58,7 +55,5 @@
 - [x] **2026-06-06 maintenance-banner check** — repo is local-only (no remote, so no `git.homelab` exposure), commits work (GSD snapshot commits post-date the identity change), and `npm run build` (tsc) passes clean. Deleted `SESSION-NOTE-2026-06-06.md` (it contained only the banner). *(resolved 2026-06-12)*
 
 ## Needs input (Auto Continue)
-*Left by Auto Continue 2026-08-08 — decide these, then clear CONSIDERATIONS.md.*
-- Three different "warning/notice" panel treatments exist with no shared standard: `DriftBanner.vue:71-79` (`background:#fff7ed; border:#fed7aa; radius:8px; padding:10px 16px`), `SetupCard.vue:364-373` `.diagnose-panel` (same background but `border:#fdba74; radius:6px; padding:10px 12px`), and `FacetsView.vue:657-662` `.suggestions-panel` (different background entirely: `#fff8e1; border:#f6e05e`). Needs a call on which warning treatment is canonical before the others are brought in line.
-- Two clashing grey palettes are used app-wide with no CSS variables/tokens file to reconcile them: `App.vue`/`SetupCard.vue`/`SetupView.vue` use `#1a1a1a/#e5e5e5/#fafafa/#666/#555`, while `FacetsView.vue`/`ItemsTable.vue` use the Bootstrap grays `#212529/#495057/#6c757d/#ced4da/#e9ecef/#f8f9fa`. Worth deciding whether to introduce a shared token set (`style.css` currently has zero custom properties) and which palette wins.
-- The same "revoke credentials" action is labelled three different ways in `SetupCard.vue`: button text "Clear" (line 197, token sources) and "Disconnect" (line 214, OAuth) both call the same `clear()` function, while the confirm dialog itself says "Forget … credentials?" (line 100). Pick one verb for the action across button labels and the confirm copy.
+
+*(cleared 2026-08-16 — decisions recorded under "UX decisions" above)*

@@ -1,5 +1,41 @@
 /* Global styles for Multitudes */
 
+/* Design tokens — single source of truth for color, surface, type.
+   Ponytail: every component hardcoded these values; consolidating now
+   so adding a theme = swap a single file. Migrate App.vue + SetupCard +
+   SetupView off Bootstrap greys and onto these tokens in one follow-up. */
+:root {
+  /* Ink (text) */
+  --color-ink: #1a1a1a;
+  --color-muted: #555;
+  --color-faint: #666;
+
+  /* Rules + dividers */
+  --color-rule: #e5e5e5;
+
+  /* Surfaces */
+  --color-surface: #fafafa;
+  --color-surface-raised: #fff;
+
+  /* Accent + focus */
+  --color-accent: #2563eb;
+
+  /* Scrollbar greys (unchanged; not part of the palette conflict) */
+  --color-scrollbar-track: transparent;
+  --color-scrollbar-thumb: #d1d5db;
+  --color-scrollbar-thumb-hover: #9ca3af;
+}
+
+/* Canonical notice/warning panel — single class for DriftBanner,
+   SetupCard `.diagnose-panel`, FacetsView `.suggestions-panel`.
+   Ponytail: three near-identical treatments existed; one class fixes it. */
+.notice {
+  background: #fff7ed;
+  border: 1px solid #fed7aa;
+  border-radius: 8px;
+  padding: 10px 16px;
+}
+
 /* Reset */
 *,
 *::before,
