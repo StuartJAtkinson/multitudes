@@ -11,7 +11,8 @@
     "db:migrate": "tsx server/src/db/migrate.ts",
     "db:backfill": "tsx server/src/db/backfill.ts",
     "provision": "tsx scripts/provision.ts",
-    "provision:email": "tsx scripts/provision-email.ts"
+    "provision:email": "tsx scripts/provision-email.ts",
+    "resolve:wikidata": "tsx scripts/resolve-wikidata.ts"
   },
   "dependencies": {
     "cors": "^2.8.5",
