@@ -31,20 +31,30 @@ router.get('/recent', async (_req, res) => {
     // count strictly before the latest batch (i.e. the rows that *would*
     // have drifted if the user never re-imported), and `removed` is the
     // most recent re-import's removed count inferred from the gap.
+    //
+    // ponytail: window functions inside FILTER are disallowed on PG 16+, so
+    // compute the per-source max once in a CTE and join it back. Same plan,
+    // PG-acceptable shape.
     const { rows } = await query<{
       source_type: string;
       last_import: Date | null;
       total: string | number;
       before_last: string | number;
     }>(
-      `SELECT
-         source_type,
-         MAX(updated_at) AS last_import,
-         COUNT(*)        AS total,
-         COUNT(*) FILTER (WHERE updated_at < MAX(updated_at) OVER (PARTITION BY source_type)) AS before_last
-       FROM items
-       GROUP BY source_type
-       ORDER BY source_type`,
+      `WITH max_per_source AS (
+         SELECT source_type, MAX(updated_at) AS max_updated
+         FROM items
+         GROUP BY source_type
+       )
+       SELECT
+         i.source_type,
+         MAX(i.updated_at)                                  AS last_import,
+         COUNT(*)                                            AS total,
+         COUNT(*) FILTER (WHERE i.updated_at < m.max_updated) AS before_last
+       FROM items i
+       JOIN max_per_source m USING (source_type)
+       GROUP BY i.source_type, m.max_updated
+       ORDER BY i.source_type`,
     );
 
     const out: SourceSummary[] = rows.map((r) => {

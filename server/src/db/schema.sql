@@ -151,8 +151,9 @@ SELECT
       ORDER BY c DESC
       LIMIT 1
     ) h
-  ) AS primary_host
+  ) AS primary_host,
+  e.wikidata_qid
 FROM entities e
 LEFT JOIN items i ON i.entity_id = e.id
 WHERE e.facet_id IS NULL
-GROUP BY e.id;
+GROUP BY e.id, e.name, e.kind, e.decided, e.metadata, e.wikidata_qid;

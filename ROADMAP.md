@@ -30,9 +30,13 @@ is mechanical.
 - [x] Re-import to detect drift
 
 ## Phase 4 — Extend
+- [x] Wikidata-backed entity resolution — `entities.wikidata_qid + wikidata_props + resolved_at` (migration 004); `server/src/ai/wikidata.ts` MWAPI lookup (external-id per platform: P8972/P7329/P4033/P2399/P6552/P2013/P3805/P1902); `scripts/resolve-wikidata.ts` bulk pass; suggest pass must-merge on same QID, excludes pairs with conflicting non-null QIDs; QID surfaced as monospaced link in entity table. *(shipped 2026-08-15)*
+- [ ] Rich-identity scraper (Playwright, persistent Chromium) — `server/src/scraper/{browser,queue,login,crawler}.ts`, `routes/scraper.ts`, `db/005_scraper.sql`, `client/src/components/ScraperView.vue`. MVP: depth-3 crawl at 3s throttle, saves HTML+screenshot per page, login gate resolves via explicit signal OR 1s DB-poll safety net.
+  - [ ] DOM-tree extraction layer (parse saved HTML for follow/saved lists)
+  - [ ] Identity observations table (where "Spotify follow #42 = ambient" lands)
+  - [ ] Per-site depth override UI (schema supports 1-3, UI hard-codes default)
 - [ ] Importers: Pocket, Wallabag, OPML/RSS (blogs, podcasts, YouTube channels)
 - [ ] Visualise facet overlaps
-- [ ] Wikidata-backed entity resolution (next build target)
 
 *Phase 2 footnote:* embedding-based clustering (the cosine-upgrade from
 token-overlap union-find) shipped on 2026-07-27 via FEATURE-MATRIX §B —
