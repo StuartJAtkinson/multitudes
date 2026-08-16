@@ -28,6 +28,7 @@ vendor/
 *.log
 coverage/
 .cache/
+.playwright-mcp/
 tmp/
 
 # ── GSD migration cruft (local only) ──

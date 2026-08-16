@@ -166,3 +166,35 @@ export interface DedupeEntityDetail {
   host: string | null;
   sampleUrls: string[];
 }
+
+// ── Scraper (Phase 4 — Playwright-driven rich-identity scraper) ────────────
+//
+// Status transitions: queued → needs_login → crawling → crawled (or failed).
+// The user pastes URLs, the worker opens each in a persistent Chromium
+// context, waits for the user to click "ready" after logging in, then
+// crawls depth-N saving HTML+screenshot per page.
+
+export type ScraperSiteStatus = 'queued' | 'needs_login' | 'crawling' | 'crawled' | 'failed';
+
+export interface ScraperSite {
+  id: string;
+  url: string;
+  hint: string | null;
+  depth: number;
+  status: ScraperSiteStatus;
+  error_message: string | null;
+  last_login_at: string | null;
+  page_count: number;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface ScraperPage {
+  id: string;
+  url: string;
+  depth: number;
+  html_path: string | null;
+  screenshot_path: string | null;
+  title: string | null;
+  crawled_at: string;
+}

@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { ref, onMounted, watch } from 'vue';
 import FacetsView from './components/FacetsView.vue';
+import ScraperView from './components/ScraperView.vue';
 import SetupView from './components/SetupView.vue';
 import DriftBanner from './components/DriftBanner.vue';
 import { useToast } from './composables/useToast';
@@ -11,6 +12,7 @@ const { toastMessage, toastType, showToast } = useToast();
 const isInitializing = ref(true);
 const initError = ref<string | null>(null);
 const showSetup = ref(false);
+const view = ref<'facets' | 'scraper'>('facets');
 
 // After a Setup OAuth flow the server redirects to `${UI_ORIGIN}/?<source>=connected`
 // (or `?error=…`). No tokens on the URL anymore; we just toast and refresh.
@@ -82,6 +84,10 @@ function handleRetry() {
     <header v-else class="app-header">
       <h1>Multitudes</h1>
       <div class="header-buttons">
+        <div class="view-tabs">
+          <button class="view-tab" :class="{ active: view === 'facets' }" @click="view = 'facets'">Facets</button>
+          <button class="view-tab" :class="{ active: view === 'scraper' }" @click="view = 'scraper'">Scraper</button>
+        </div>
         <button class="setup-btn" @click="showSetup = true" title="Setup">
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
             <circle cx="12" cy="12" r="3" />
@@ -121,7 +127,8 @@ function handleRetry() {
       </div>
     </header>
 
-    <FacetsView v-if="!isInitializing" />
+    <FacetsView v-if="!isInitializing && view === 'facets'" />
+    <ScraperView v-if="!isInitializing && view === 'scraper'" />
 
     <DriftBanner v-if="!isInitializing" />
 
@@ -159,6 +166,26 @@ function handleRetry() {
   height: 20px;
   background: var(--color-rule);
   margin: 0 4px;
+}
+.view-tabs {
+  display: inline-flex;
+  border: 1px solid var(--color-rule);
+  border-radius: 6px;
+  overflow: hidden;
+  margin-right: 8px;
+}
+.view-tab {
+  padding: 4px 12px;
+  border: 0;
+  background: var(--color-surface-raised);
+  color: var(--color-faint);
+  font-size: 0.875rem;
+  cursor: pointer;
+}
+.view-tab:hover { background: var(--color-surface); }
+.view-tab.active {
+  background: var(--color-ink);
+  color: var(--color-surface-raised);
 }
 .export-btn,
 .import-btn,

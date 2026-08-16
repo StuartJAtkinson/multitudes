@@ -453,3 +453,46 @@ export async function renameEntity(id: string, name: string): Promise<ApiRespons
     body: JSON.stringify({ name }),
   });
 }
+
+// ==================
+// Scraper API
+// ==================
+
+export interface AddScraperSiteInput {
+  url: string;
+  hint?: string;
+  depth?: number;
+}
+
+export async function addScraperSites(sites: AddScraperSiteInput[]): Promise<ApiResponse<{ inserted: import('../types').ScraperSite[] }>> {
+  return fetchApi<{ inserted: import('../types').ScraperSite[] }>('/scraper/sites', {
+    method: 'POST',
+    body: JSON.stringify({ sites }),
+  });
+}
+
+export async function getScraperSites(): Promise<ApiResponse<import('../types').ScraperSite[]>> {
+  return fetchApi<import('../types').ScraperSite[]>('/scraper/sites');
+}
+
+export async function getScraperSitePages(id: string): Promise<ApiResponse<import('../types').ScraperPage[]>> {
+  return fetchApi<import('../types').ScraperPage[]>(`/scraper/sites/${id}/pages`);
+}
+
+export async function signalScraperLogin(id: string): Promise<ApiResponse<{ id: string; status: string }>> {
+  return fetchApi<{ id: string; status: string }>(`/scraper/sites/${id}/login-complete`, {
+    method: 'POST',
+  });
+}
+
+export async function deleteScraperSite(id: string): Promise<ApiResponse<{ success: boolean }>> {
+  return fetchApi<{ success: boolean }>(`/scraper/sites/${id}`, { method: 'DELETE' });
+}
+
+export function scraperPageScreenshotUrl(pageId: string): string {
+  return `${API_BASE}/scraper/pages/${pageId}/screenshot`;
+}
+
+export function scraperPageHtmlUrl(pageId: string): string {
+  return `${API_BASE}/scraper/pages/${pageId}/html`;
+}
