@@ -138,8 +138,8 @@ function handleRetry() {
   align-items: center;
   justify-content: space-between;
   padding: 1rem 1.5rem;
-  background: #fff;
-  border-bottom: 1px solid #e5e5e5;
+  background: var(--color-surface-raised);
+  border-bottom: 1px solid var(--color-rule);
   gap: 16px;
 }
 .app-header h1 {
@@ -157,7 +157,7 @@ function handleRetry() {
 .header-divider {
   width: 1px;
   height: 20px;
-  background: #e5e5e5;
+  background: var(--color-rule);
   margin: 0 4px;
 }
 .export-btn,
@@ -167,10 +167,10 @@ function handleRetry() {
   align-items: center;
   gap: 6px;
   padding: 6px 12px;
-  border: 1px solid #e5e5e5;
+  border: 1px solid var(--color-rule);
   border-radius: 6px;
-  background: #fff;
-  color: #1a1a1a;
+  background: var(--color-surface-raised);
+  color: var(--color-ink);
   cursor: pointer;
   font-size: 0.875rem;
 }
@@ -193,7 +193,7 @@ function handleRetry() {
 .init-overlay {
   position: fixed;
   inset: 0;
-  background: #fafafa;
+  background: var(--color-surface);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -232,8 +232,8 @@ function handleRetry() {
   box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
 }
 .toast.success {
-  background: #1a1a1a;
-  color: #fff;
+  background: var(--color-ink);
+  color: var(--color-surface-raised);
 }
 .toast.error {
   background: #dc2626;

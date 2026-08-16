@@ -60,7 +60,7 @@ watch(() => props.open, (v) => { if (v) void setup.refresh(); });
   padding: 24px;
 }
 .setup-modal {
-  background: #fafafa;
+  background: var(--color-surface);
   border-radius: 12px;
   width: 100%;
   max-width: 920px;
@@ -74,8 +74,8 @@ watch(() => props.open, (v) => { if (v) void setup.refresh(); });
   align-items: center;
   justify-content: space-between;
   padding: 18px 24px;
-  border-bottom: 1px solid #e5e5e5;
-  background: #fff;
+  border-bottom: 1px solid var(--color-rule);
+  background: var(--color-surface-raised);
   border-radius: 12px 12px 0 0;
 }
 .modal-header h2 {
@@ -88,13 +88,13 @@ watch(() => props.open, (v) => { if (v) void setup.refresh(); });
   background: none;
   border: none;
   font-size: 24px;
-  color: #666;
+  color: var(--color-faint);
   cursor: pointer;
   padding: 0;
   line-height: 1;
 }
 .modal-close:hover {
-  color: #1a1a1a;
+  color: var(--color-ink);
 }
 .modal-body {
   padding: 20px 24px;
@@ -102,7 +102,7 @@ watch(() => props.open, (v) => { if (v) void setup.refresh(); });
 }
 .setup-intro {
   margin: 0 0 18px 0;
-  color: #555;
+  color: var(--color-muted);
   font-size: 0.9rem;
   line-height: 1.5;
 }
@@ -120,22 +120,22 @@ watch(() => props.open, (v) => { if (v) void setup.refresh(); });
   justify-content: flex-end;
   gap: 10px;
   padding: 14px 24px;
-  border-top: 1px solid #e5e5e5;
-  background: #fff;
+  border-top: 1px solid var(--color-rule);
+  background: var(--color-surface-raised);
   border-radius: 0 0 12px 12px;
 }
 .modal-footer button {
   padding: 6px 12px;
-  border: 1px solid #ced4da;
+  border: 1px solid var(--color-rule);
   border-radius: 6px;
-  background: #fff;
+  background: var(--color-surface-raised);
   cursor: pointer;
   font-size: 0.875rem;
 }
 .modal-footer button.primary {
-  background: #1a1a1a;
-  color: #fff;
-  border-color: #1a1a1a;
+  background: var(--color-ink);
+  color: var(--color-surface-raised);
+  border-color: var(--color-ink);
 }
 .modal-enter-active,
 .modal-leave-active {

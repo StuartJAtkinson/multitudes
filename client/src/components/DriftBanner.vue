@@ -77,8 +77,8 @@ onUnmounted(() => window.removeEventListener('multitudes:data-changed', onDataCh
 }
 .drift-banner.muted {
   background: #f8f8f8;
-  color: #666;
-  border-color: #e5e5e5;
+  color: var(--color-faint);
+  border-color: var(--color-rule);
   font-style: italic;
 }
 .drift-summary {
@@ -90,7 +90,7 @@ onUnmounted(() => window.removeEventListener('multitudes:data-changed', onDataCh
 .drift-summary .link {
   background: none;
   border: none;
-  color: #2563eb;
+  color: var(--color-accent);
   cursor: pointer;
   font-size: inherit;
   padding: 0;

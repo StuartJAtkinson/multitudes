@@ -295,8 +295,8 @@ function lastImportLabel(): string | null {
 
 <style scoped>
 .setup-card {
-  background: #fff;
-  border: 1px solid #e5e5e5;
+  background: var(--color-surface-raised);
+  border: 1px solid var(--color-rule);
   border-radius: 12px;
   padding: 20px 22px;
   display: flex;
@@ -328,16 +328,16 @@ function lastImportLabel(): string | null {
 }
 .status-pill.none {
   background: #f1f1f1;
-  color: #666;
+  color: var(--color-faint);
 }
 .help {
   margin: 0;
   font-size: 0.875rem;
-  color: #555;
+  color: var(--color-muted);
 }
 .help a {
   margin-left: 6px;
-  color: #2563eb;
+  color: var(--color-accent);
 }
 .fields {
   display: flex;
@@ -353,7 +353,7 @@ function lastImportLabel(): string | null {
 }
 .fields input {
   padding: 8px 10px;
-  border: 1px solid #ced4da;
+  border: 1px solid var(--color-rule);
   border-radius: 6px;
   font: inherit;
   font-size: 0.875rem;
@@ -365,9 +365,9 @@ function lastImportLabel(): string | null {
 }
 .actions button {
   padding: 6px 12px;
-  border: 1px solid #ced4da;
+  border: 1px solid var(--color-rule);
   border-radius: 6px;
-  background: #fff;
+  background: var(--color-surface-raised);
   cursor: pointer;
   font-size: 0.875rem;
 }
@@ -379,9 +379,9 @@ function lastImportLabel(): string | null {
   cursor: not-allowed;
 }
 .actions button.primary {
-  background: #1a1a1a;
-  color: #fff;
-  border-color: #1a1a1a;
+  background: var(--color-ink);
+  color: var(--color-surface-raised);
+  border-color: var(--color-ink);
 }
 .actions button.primary:hover:not(:disabled) {
   background: #333;
@@ -445,7 +445,7 @@ function lastImportLabel(): string | null {
 }
 .token-fallback input {
   padding: 8px 10px;
-  border: 1px solid #ced4da;
+  border: 1px solid var(--color-rule);
   border-radius: 6px;
   font: inherit;
   font-size: 0.875rem;

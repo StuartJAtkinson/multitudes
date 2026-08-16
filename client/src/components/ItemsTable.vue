@@ -190,8 +190,8 @@ function fmtDate(d: Date | string) {
   cursor: pointer;
   user-select: none;
 }
-.collapsed-hint { color: #6c757d; font-size: 0.8125rem; }
-.row-count { font-size: 0.8125rem; color: #6c757d; }
+.collapsed-hint { color: var(--color-faint); font-size: 0.8125rem; }
+.row-count { font-size: 0.8125rem; color: var(--color-faint); }
 
 .items-table {
   width: 100%;
@@ -199,18 +199,18 @@ function fmtDate(d: Date | string) {
   background: #fff;
   border-radius: 6px;
   overflow: hidden;
-  border: 1px solid #e9ecef;
+  border: 1px solid var(--color-rule);
   font-size: 0.875rem;
 }
 .items-table th, .items-table td {
   text-align: left;
   padding: 8px 12px;
-  border-bottom: 1px solid #f1f3f5;
+  border-bottom: 1px solid var(--color-rule);
 }
 .items-table th {
-  background: #f8f9fa;
+  background: var(--color-surface);
   font-weight: 600;
-  color: #495057;
+  color: var(--color-muted);
   font-size: 0.75rem;
   text-transform: uppercase;
   letter-spacing: 0.04em;
@@ -243,15 +243,15 @@ function fmtDate(d: Date | string) {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  color: #6c757d;
+  color: var(--color-faint);
   font-size: 0.8125rem;
 }
-.date-cell, .count-cell { color: #6c757d; font-variant-numeric: tabular-nums; }
+.date-cell, .count-cell { color: var(--color-faint); font-variant-numeric: tabular-nums; }
 
 .loading, .error, .empty {
   text-align: center;
   padding: 48px;
-  color: #6c757d;
+  color: var(--color-faint);
 }
 .error { color: #dc2626; }
 </style>
