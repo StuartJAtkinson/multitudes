@@ -489,6 +489,26 @@ export async function deleteScraperSite(id: string): Promise<ApiResponse<{ succe
   return fetchApi<{ success: boolean }>(`/scraper/sites/${id}`, { method: 'DELETE' });
 }
 
+// Retry a failed or completed crawl — resets status to 'queued', drops
+// stale pages + observations, re-enqueues. 409 if not in a retryable state.
+export async function retryScraperSite(id: string): Promise<ApiResponse<{ id: string; status: string; depth: number }>> {
+  return fetchApi<{ id: string; status: string; depth: number }>(`/scraper/sites/${id}/retry`, { method: 'POST' });
+}
+
+export interface IdentityObservation {
+  id: string;
+  kind: 'follow' | 'saved' | 'like' | 'profile_meta';
+  label: string;
+  target_url: string | null;
+  target_name: string | null;
+  weight: number;
+  observed_at: string;
+}
+
+export async function getScraperObservations(siteId: string): Promise<ApiResponse<IdentityObservation[]>> {
+  return fetchApi<IdentityObservation[]>(`/scraper/sites/${siteId}/observations`);
+}
+
 export function scraperPageScreenshotUrl(pageId: string): string {
   return `${API_BASE}/scraper/pages/${pageId}/screenshot`;
 }

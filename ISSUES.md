@@ -15,9 +15,15 @@
 
 ## Open
 
-*(none — last open items were the 2026-08-08 UX decisions, all locked
-2026-08-16: shared `.notice` class, design tokens in style.css, verb =
-"Forget" in SetupCard.vue. Recording resolved entries below.)*
+### Scraper (Phase 4 — Playwright-driven rich-identity scraper, MVP shipped 2026-08-16)
+
+- [ ] **Per-site depth override UI** — `scraper_sites.depth` column accepts 1-3, schema supports it; UI hard-codes the locked default and doesn't expose per-site override. Add a `depth` column to the ScraperView queue table + a `POST /api/scraper/sites/:id` PATCH for it. *(found 2026-08-16)*
+- [ ] **Scraper worker is single-threaded** — paste 200 URLs, only one Chromium tab opens at a time. The queue is serialized. Multi-worker needs per-site browser contexts; punt until there's a backlog or the user explicitly opts in. *(found 2026-08-16)*
+- [ ] **Login safety poll keeps running indefinitely if a site is queued but never picked up** — `server/src/scraper/login.ts:38-58` polls DB every 1s until the site is signaled, deleted, or failed. The poll only runs while the worker is awaiting waitForLogin for that site, so in practice it stops when the worker exits — but the timer is otherwise un-cancellable from outside the function. Low priority; no real-world trigger. *(found 2026-08-16)*
+
+### Pre-existing
+
+- *(none — the `v_unassigned_entities` view missing `wikidata_qid` and `drift/recent`'s `FILTER (WHERE ... OVER (PARTITION BY ...))` were fixed in commit `04da834`.)*
 
 
 ## UX decisions (2026-08-16)

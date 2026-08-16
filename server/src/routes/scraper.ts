@@ -102,6 +102,40 @@ router.delete('/sites/:id', async (req, res) => {
   res.json({ success: true });
 });
 
+// Retry a failed site: reset status, drop stale pages + observations,
+// re-enqueue. Same URL + hint + depth; user just clicks again.
+router.post('/sites/:id/retry', async (req, res) => {
+  const r = await query<{ id: string; status: string; depth: number }>(
+    `UPDATE scraper_sites
+       SET status = 'queued',
+           error_message = NULL,
+           page_count = 0,
+           last_login_at = NULL,
+           updated_at = NOW()
+     WHERE status IN ('failed', 'crawled')
+     RETURNING id, status, depth`,
+    [req.params.id]
+  );
+  if (r.rows.length === 0) return res.status(409).json({ error: 'Site is not in a retryable state' });
+  // scraper_pages / identity_observations cascade on site delete — manual
+  // clear here so a retry doesn't mix old + new observations.
+  await query(`DELETE FROM scraper_pages WHERE site_id = $1`, [req.params.id]);
+  enqueue(r.rows[0].id);
+  res.json(r.rows[0]);
+});
+
+router.get('/sites/:id/observations', async (req, res) => {
+  const r = await query(
+    `SELECT id, kind, label, target_url, target_name, weight, observed_at
+     FROM identity_observations
+     WHERE scraper_site_id = $1
+     ORDER BY observed_at DESC
+     LIMIT 500`,
+    [req.params.id]
+  );
+  res.json(r.rows);
+});
+
 // Worker loop — module-level singleton. Polls the in-memory queue every
 // 500ms while empty, runs each site through login + crawl + status update.
 void (async function worker() {

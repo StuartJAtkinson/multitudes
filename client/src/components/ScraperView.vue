@@ -6,15 +6,19 @@ import {
   getScraperSitePages,
   signalScraperLogin,
   deleteScraperSite,
+  retryScraperSite,
+  getScraperObservations,
   scraperPageScreenshotUrl,
 } from '../api';
 import type { ScraperSite, ScraperPage } from '../types';
+import type { IdentityObservation } from '../api';
 
 const urlText = ref('');
 const hintColumn = ref(false);
 const sites = ref<ScraperSite[]>([]);
 const expandedId = ref<string | null>(null);
 const pages = ref<Record<string, ScraperPage[]>>({});
+const observations = ref<Record<string, IdentityObservation[]>>({});
 const busy = ref(false);
 
 const lineCount = computed(() =>
@@ -50,8 +54,17 @@ async function addUrls(): Promise<void> {
 async function toggleExpand(id: string): Promise<void> {
   if (expandedId.value === id) { expandedId.value = null; return; }
   expandedId.value = id;
-  const r = await getScraperSitePages(id);
-  if (r.data) pages.value[id] = r.data;
+  const [rp, ro] = await Promise.all([
+    getScraperSitePages(id),
+    getScraperObservations(id),
+  ]);
+  if (rp.data) pages.value[id] = rp.data;
+  if (ro.data) observations.value[id] = ro.data;
+}
+
+async function retrySite(id: string): Promise<void> {
+  const r = await retryScraperSite(id);
+  if (!r.error) await refresh();
 }
 
 async function loginComplete(id: string): Promise<void> {
@@ -127,7 +140,12 @@ onMounted(refresh);
           </div>
 
           <div v-if="s.status === 'failed' && s.error_message" class="notice error">
-            {{ s.error_message }}
+            <span>{{ s.error_message }}</span>
+            <button class="btn-primary" @click.stop="retrySite(s.id)">Retry</button>
+          </div>
+
+          <div v-if="s.status === 'crawled'" class="site-action">
+            <button class="btn-secondary" @click.stop="retrySite(s.id)">Re-crawl</button>
           </div>
 
           <ul v-if="expandedId === s.id && pages[s.id]" class="page-list">
@@ -148,6 +166,29 @@ onMounted(refresh);
             </li>
             <li v-if="pages[s.id].length === 0" class="page-empty">No pages yet.</li>
           </ul>
+
+          <div
+            v-if="expandedId === s.id && observations[s.id] && observations[s.id].length"
+            class="observations"
+          >
+            <h3>Identity observations ({{ observations[s.id].length }})</h3>
+            <ul class="obs-list">
+              <li v-for="o in observations[s.id].slice(0, 50)" :key="o.id" class="obs-item">
+                <span class="obs-kind" :class="o.kind">{{ o.kind }}</span>
+                <a
+                  v-if="o.target_url"
+                  :href="o.target_url"
+                  target="_blank"
+                  rel="noreferrer"
+                  class="obs-label"
+                >{{ o.target_name ?? o.label }}</a>
+                <span v-else class="obs-label">{{ o.target_name ?? o.label }}</span>
+              </li>
+              <li v-if="observations[s.id].length > 50" class="obs-more">
+                …and {{ observations[s.id].length - 50 }} more
+              </li>
+            </ul>
+          </div>
         </li>
       </ul>
     </section>
@@ -245,7 +286,74 @@ textarea {
   margin-top: 8px;
   justify-content: space-between;
 }
-.notice.error { border-color: #fecaca; background: #fef2f2; color: #991b1b; }
+.notice.error {
+  border-color: #fecaca;
+  background: #fef2f2;
+  color: #991b1b;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+}
+.btn-secondary {
+  background: transparent;
+  border: 1px solid var(--color-rule);
+  color: var(--color-ink);
+  border-radius: 6px;
+  padding: 4px 12px;
+  font-size: 0.8125rem;
+  cursor: pointer;
+}
+.btn-secondary:hover { background: var(--color-surface); }
+
+.observations {
+  margin-top: 12px;
+  padding-top: 12px;
+  border-top: 1px dashed var(--color-rule);
+}
+.observations h3 {
+  margin: 0 0 8px;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--color-faint);
+}
+.obs-list { list-style: none; padding: 0; margin: 0; }
+.obs-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 3px 0;
+}
+.obs-kind {
+  font-size: 0.625rem;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  padding: 1px 6px;
+  border-radius: 3px;
+  background: var(--color-surface);
+  color: var(--color-faint);
+  white-space: nowrap;
+}
+.obs-kind.follow      { background: #dbeafe; color: #1e40af; }
+.obs-kind.like        { background: #fee2e2; color: #991b1b; }
+.obs-kind.saved       { background: #fef3c7; color: #92400e; }
+.obs-kind.profile_meta{ background: #ede9fe; color: #5b21b6; }
+.obs-label {
+  font-size: 0.875rem;
+  color: var(--color-ink);
+  text-decoration: none;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.obs-label:hover { text-decoration: underline; }
+.obs-more {
+  color: var(--color-faint);
+  font-size: 0.75rem;
+  padding-top: 4px;
+}
 
 .page-list { margin: 8px 0 0 16px; }
 .page-item {
