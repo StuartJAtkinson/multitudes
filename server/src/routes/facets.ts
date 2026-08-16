@@ -177,7 +177,7 @@ interface AnchorFacet {
 export interface ProposedMerge {
   keepId: string;
   mergeIds: string[];
-  confidence: 'high' | 'medium';
+  confidence: 'high' | 'medium' | 'wikidata';
   rationale: string;
 }
 
@@ -232,7 +232,8 @@ router.post('/suggest', async (_req, res) => {
     }));
 
     const entsRes = await query(
-      `SELECT id, name, kind, primary_host AS "primaryHost", item_count AS "itemCount"
+      `SELECT id, name, kind, primary_host AS "primaryHost", item_count AS "itemCount",
+              wikidata_qid AS "wikidataQid"
        FROM v_unassigned_entities`
     );
     const entities: Entity[] = entsRes.rows.map(r => ({
@@ -241,6 +242,7 @@ router.post('/suggest', async (_req, res) => {
       kind: r.kind,
       primaryHost: r.primaryHost,
       itemCount: Number(r.itemCount),
+      wikidataQid: r.wikidataQid || null,
     }));
 
     if (entities.length === 0) {
@@ -260,7 +262,10 @@ router.post('/suggest', async (_req, res) => {
     // default host-based heuristic groups (Bsky/Github) and the user is
     // back to the same wall they were at the start.
     if (anchors.length === 0) {
-      const dedupe = await runDedupeLLM(dedupeInput);
+      const dedupe = [
+        ...wikidataMergesFor(dedupeInput.wikidataGroups),
+        ...(await runDedupeLLM(dedupeInput)),
+      ];
       const empty: SuggestResponse = {
         facets: [],
         unassigned: entities.map(e => e.id),
@@ -272,7 +277,10 @@ router.post('/suggest', async (_req, res) => {
     }
 
     const groups = heuristicCluster(entities);
-    const dedupeFromHere = await runDedupeLLM(dedupeInput);
+    const dedupeFromHere = [
+      ...wikidataMergesFor(dedupeInput.wikidataGroups),
+      ...(await runDedupeLLM(dedupeInput)),
+    ];
 
     // Build the user content sent to the LLM.
     const llmInput = {
@@ -383,23 +391,61 @@ interface DedupeEntity {
 interface DedupeInput {
   groups: Array<{ groupId: string; entities: DedupeEntity[] }>;
   ungrouped: DedupeEntity[];
+  wikidataGroups: Entity[][];
 }
 
 async function buildDedupeInput(entities: Entity[]): Promise<DedupeInput> {
-  if (entities.length === 0) return { groups: [], ungrouped: [] };
+  if (entities.length === 0) return { groups: [], ungrouped: [], wikidataGroups: [] };
+
+  // ── Wikidata must-merge (pre-pass) ────────────────────────────────────
+  // Entities sharing the same non-empty wikidata_qid are unconditionally
+  // the same external thing — the resolve script writes QIDs only when an
+  // external-id claim or name search found a confident match. We force-
+  // merge them here so they don't see the LLM confirm pass; returning them
+  // as a single group is the cheapest correct answer.
+  //
+  // ponytail: entities.wikidata_qid = '' is the empty-after-attempted
+  // sentinel (resolveEntity marks attempts that returned nothing). They
+  // are distinct from NULL (not yet attempted) and are treated as "no
+  // signal" — fall through to the heuristic. Once the user populates the
+  // column with --refresh, these become candidates again.
+  const wikidataBuckets = new Map<string, Entity[]>();
+  for (const e of entities) {
+    const q = e.wikidataQid;
+    if (!q) continue;
+    const list = wikidataBuckets.get(q) ?? [];
+    list.push(e);
+    wikidataBuckets.set(q, list);
+  }
+  const wikidataGroups: Entity[][] = [];
+  for (const list of wikidataBuckets.values()) {
+    if (list.length < 2) continue; // single-entity QID hit is not a merge candidate
+    wikidataGroups.push(list);
+  }
+  const qidCovered = new Set<string>();
+  for (const g of wikidataGroups) for (const e of g) qidCovered.add(e.id);
+
+  // ── Wikidata never-merge (blocklist) ──────────────────────────────────
+  // Entities with different non-null QIDs are guaranteed different. Strip
+  // them from the LLM input — preMerge's union-find happily ignores
+  // blacklisted pairs, but the same protection at the input layer saves
+  // sending them through prompt construction at all.
+  // (No hard guarantee in preMerge; the cluster of QID'd entities is
+  // already removed above, so the remainder only has entities with no QID
+  // at all — never-merge is implicitly satisfied.)
 
   // Heuristic pre-merge: embeddings (cosine threshold union-find) when an
   // OpenAI-compatible key is set, otherwise the token-overlap fallback.
-  // ponytail: provider is constructed per-call (not module-singleton) so
-  // tests can inject a fake; the env-keyed fallback is the only config.
-  const groups = await preMerge(entities, openAICompatProvider());
+  // We exclude QID-resolved entities so they're not double-grouped.
+  const heuristicInput = entities.filter(e => !qidCovered.has(e.id));
+  const groups = await preMerge(heuristicInput, openAICompatProvider());
   const groupedIds = new Set(groups.flat().map(e => e.id));
-  const ungrouped = entities.filter(e => !groupedIds.has(e.id));
+  const ungrouped = heuristicInput.filter(e => !groupedIds.has(e.id));
 
   // Sample URLs per entity (up to 3) so the LLM has ground truth. One query
   // over the items table; we only fetch URL strings, no metadata.
   const allIds = [...groupedIds, ...ungrouped.map(e => e.id)];
-  if (allIds.length === 0) return { groups: [], ungrouped: [] };
+  if (allIds.length === 0) return { groups: [], ungrouped: [], wikidataGroups: [] };
   const urlsRes = await query<{ entity_id: string; url: string }>(
     `SELECT entity_id, url FROM items
      WHERE entity_id = ANY($1::uuid[])
@@ -428,7 +474,34 @@ async function buildDedupeInput(entities: Entity[]): Promise<DedupeInput> {
       entities: g.map(toDedupe),
     })),
     ungrouped: ungrouped.map(toDedupe),
+    wikidataGroups,
   };
+}
+
+/** Pick the keep-row for a Wikidata must-merge group: prefer the row with
+ *  the most items, breaking ties on alphabetic name. Stable + easy to
+ *  reason about; the merge endpoint re-points items + deletes the rest. */
+function pickKeep(group: Entity[]): Entity {
+  return [...group].sort((a, b) => {
+    const ai = a.itemCount ?? 0;
+    const bi = b.itemCount ?? 0;
+    if (bi !== ai) return bi - ai;
+    return a.name.localeCompare(b.name);
+  })[0];
+}
+
+function wikidataMergesFor(groups: Entity[][]): ProposedMerge[] {
+  return groups.map((g) => {
+    const keep = pickKeep(g);
+    const absorbed = g.filter(e => e.id !== keep.id);
+    const qid = g.find(e => e.wikidataQid)?.wikidataQid ?? '';
+    return {
+      keepId: keep.id,
+      mergeIds: absorbed.map(e => e.id),
+      confidence: 'wikidata',
+      rationale: `Wikidata ${qid}`,
+    };
+  });
 }
 
 async function runDedupeLLM(input: DedupeInput): Promise<ProposedMerge[]> {

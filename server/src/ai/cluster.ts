@@ -17,6 +17,7 @@ export interface Entity {
   kind: string;
   primaryHost?: string | null;
   itemCount?: number;
+  wikidataQid?: string | null;
 }
 
 export interface ProposedFacet {
