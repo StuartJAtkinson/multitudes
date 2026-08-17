@@ -69,9 +69,9 @@ onUnmounted(() => window.removeEventListener('multitudes:data-changed', onDataCh
 
 <style scoped>
 .drift-banner {
-  /* Visual surface + radius + padding now come from the global `.notice`
-     class in style.css. Keep only the drift-banner-specific overrides below. */
-  color: #7c2d12;
+  /* Visual surface + radius + padding + text colour come from the global
+     `.notice` class in style.css. Keep only the drift-banner-specific
+     overrides below. */
   margin: 0 1.5rem 1rem;
   font-size: 0.875rem;
 }
@@ -107,7 +107,6 @@ onUnmounted(() => window.removeEventListener('multitudes:data-changed', onDataCh
 }
 .drift-meta {
   margin-left: 6px;
-  color: #9a3412;
   font-size: 0.8125rem;
 }
 </style>

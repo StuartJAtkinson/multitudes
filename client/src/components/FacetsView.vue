@@ -602,7 +602,7 @@ function entityName(id: string): string {
   justify-content: space-between;
   align-items: center;
 }
-.sidebar-header h2 { margin: 0; font-size: 1.25rem; font-family: 'Georgia', serif; font-weight: 400; color: var(--color-ink); }
+.sidebar-header h2 { margin: 0; font-family: 'Georgia', serif; font-weight: 400; color: var(--color-ink); }
 
 .icon-btn {
   width: 28px;

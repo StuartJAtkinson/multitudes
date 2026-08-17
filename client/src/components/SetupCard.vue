@@ -402,8 +402,9 @@ function lastImportLabel(): string | null {
 .btn-tiny { font-size: 0.7rem !important; padding: 4px 8px !important; }
 
 .diagnose-panel {
-  /* Visual surface + radius + padding now come from the global `.notice`
-     class in style.css. Keep only the diagnose-specific layout + typography. */
+  /* Visual surface + radius + padding + text colour come from the global
+     `.notice` class in style.css. Keep only the diagnose-specific layout
+     + typography. */
   font-size: 0.8125rem;
   display: flex;
   flex-direction: column;
@@ -413,9 +414,8 @@ function lastImportLabel(): string | null {
   font-size: 0.75rem;
   text-transform: uppercase;
   letter-spacing: 0.04em;
-  color: #9a3412;
 }
-.diagnose-panel p { margin: 0; line-height: 1.4; color: #7c2d12; }
+.diagnose-panel p { margin: 0; line-height: 1.4; }
 .diagnose-panel code {
   font-family: ui-monospace, SFMono-Regular, monospace;
   font-size: 0.8125rem;

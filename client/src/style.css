@@ -28,12 +28,18 @@
 
 /* Canonical notice/warning panel — single class for DriftBanner,
    SetupCard `.diagnose-panel`, FacetsView `.suggestions-panel`.
-   Ponytail: three near-identical treatments existed; one class fixes it. */
+   Ponytail: three near-identical treatments existed; one class fixes it.
+   Text colour lives here too so consumers don't have to override it. */
 .notice {
   background: #fff7ed;
   border: 1px solid #fed7aa;
   border-radius: 8px;
   padding: 10px 16px;
+  color: #7c2d12;
+}
+.notice code,
+.notice .drift-meta {
+  color: #9a3412;
 }
 
 /* Reset */
