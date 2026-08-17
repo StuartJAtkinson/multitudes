@@ -102,6 +102,30 @@ router.delete('/sites/:id', async (req, res) => {
   res.json({ success: true });
 });
 
+// Per-site config overrides (currently just depth). Only editable while
+// queued — depth doesn't take effect once a crawl has started.
+const patchSchema = z.object({
+  depth: z.number().int().min(1).max(3).optional(),
+}).refine((b) => Object.keys(b).length > 0, { message: 'No fields to update' });
+
+router.patch('/sites/:id', async (req, res) => {
+  const input = patchSchema.parse(req.body);
+  const sets: string[] = [];
+  const vals: unknown[] = [];
+  let i = 1;
+  if (input.depth !== undefined) { sets.push(`depth = $${i++}`); vals.push(input.depth); }
+  sets.push(`updated_at = NOW()`);
+  vals.push(req.params.id);
+  const r = await query<{ id: string; status: string; depth: number }>(
+    `UPDATE scraper_sites SET ${sets.join(', ')}
+     WHERE id = $${i} AND status = 'queued'
+     RETURNING id, status, depth`,
+    vals
+  );
+  if (r.rows.length === 0) return res.status(409).json({ error: 'Site is not editable in its current state' });
+  res.json(r.rows[0]);
+});
+
 // Retry a failed site: reset status, drop stale pages + observations,
 // re-enqueue. Same URL + hint + depth; user just clicks again.
 router.post('/sites/:id/retry', async (req, res) => {

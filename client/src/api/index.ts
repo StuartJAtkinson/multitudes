@@ -495,6 +495,15 @@ export async function retryScraperSite(id: string): Promise<ApiResponse<{ id: st
   return fetchApi<{ id: string; status: string; depth: number }>(`/scraper/sites/${id}/retry`, { method: 'POST' });
 }
 
+// Per-site config override (currently depth). 409 once the worker has claimed
+// the site — depth only takes effect at crawl time.
+export async function patchScraperSite(id: string, body: { depth?: number }): Promise<ApiResponse<{ id: string; status: string; depth: number }>> {
+  return fetchApi<{ id: string; status: string; depth: number }>(`/scraper/sites/${id}`, {
+    method: 'PATCH',
+    body: JSON.stringify(body),
+  });
+}
+
 export interface IdentityObservation {
   id: string;
   kind: 'follow' | 'saved' | 'like' | 'profile_meta';

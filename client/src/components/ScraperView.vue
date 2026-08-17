@@ -7,6 +7,7 @@ import {
   signalScraperLogin,
   deleteScraperSite,
   retryScraperSite,
+  patchScraperSite,
   getScraperObservations,
   scraperPageScreenshotUrl,
 } from '../api';
@@ -78,6 +79,16 @@ async function removeSite(id: string): Promise<void> {
   await refresh();
 }
 
+async function changeDepth(id: string, ev: Event): Promise<void> {
+  const depth = Number((ev.target as HTMLSelectElement).value);
+  const r = await patchScraperSite(id, { depth });
+  if (r.error) await refresh(); // server rejected (e.g. already crawling) — pull fresh state
+  else if (r.data) {
+    const idx = sites.value.findIndex((s) => s.id === id);
+    if (idx >= 0) sites.value[idx] = { ...sites.value[idx], depth: r.data.depth };
+  }
+}
+
 function hostOf(url: string): string {
   try { return new URL(url).host; } catch { return url; }
 }
@@ -122,7 +133,20 @@ onMounted(refresh);
             <span class="site-status" :class="s.status">{{ s.status }}</span>
             <span class="site-url">{{ s.url }}</span>
             <span v-if="s.hint" class="site-hint">{{ s.hint }}</span>
-            <span class="site-depth">depth {{ s.depth }}</span>
+            <span class="site-depth">
+              <select
+                v-if="s.status === 'queued'"
+                class="depth-select"
+                :value="s.depth"
+                @click.stop
+                @change="changeDepth(s.id, $event)"
+              >
+                <option :value="1">d1</option>
+                <option :value="2">d2</option>
+                <option :value="3">d3</option>
+              </select>
+              <span v-else>d{{ s.depth }}</span>
+            </span>
             <span class="site-pages">{{ s.page_count }} page{{ s.page_count === 1 ? '' : 's' }}</span>
             <button
               class="btn-icon"
@@ -267,6 +291,15 @@ textarea {
 .site-url { font-weight: 500; flex: 1; min-width: 200px; word-break: break-all; }
 .site-hint { color: var(--color-faint); font-size: 0.875rem; }
 .site-depth, .site-pages { color: var(--color-faint); font-size: 0.75rem; white-space: nowrap; }
+.depth-select {
+  font-size: 0.75rem;
+  padding: 1px 4px;
+  border: 1px solid var(--color-rule);
+  border-radius: 4px;
+  background: var(--color-surface);
+  color: var(--color-ink);
+  cursor: pointer;
+}
 .btn-icon {
   background: transparent;
   border: 1px solid var(--color-rule);
