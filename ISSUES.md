@@ -70,5 +70,11 @@
 - [x] **2026-06-06 maintenance-banner check** — repo is local-only (no remote, so no `git.homelab` exposure), commits work (GSD snapshot commits post-date the identity change), and `npm run build` (tsc) passes clean. Deleted `SESSION-NOTE-2026-06-06.md` (it contained only the banner). *(resolved 2026-06-12)*
 
 ## Needs input (Auto Continue)
+*Left by Auto Continue 2026-08-17 — decide these, then clear CONSIDERATIONS.md.*
+- The August-16 token migration standardized neutrals but left semantic colours hardcoded. There are 6 distinct situations needing semantic tokens (toast variants, danger borders, .notice text, status pills, dedupe-conf, kind-pill). Decide between introducing `--color-danger`, `--color-success`, etc., in `:root` or keeping the Tailwind-style colour pairs for per-use flexibility.
 
-*(cleared 2026-08-16 — decisions recorded under "UX decisions" above)*
+"Kind-pill" and "dedupe-conf" share palette colours. Choose to keep as "this is the success/info palette," rename classes, split them into brand-neutral and warm semantic colours, or move both into the new semantic tokens.
+
+SOURCE_META source colours in tables are visually noisy. Swap to a 4–6 token palette (neutral grey + 3 brand-accent tiers) for table render and reserve per-source brand colours for SetupView credential cards.
+
+Align `FacetsView.vue` heading sizes: accept size difference or align to inherited size for full consistency.
