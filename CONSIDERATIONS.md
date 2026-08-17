@@ -11,6 +11,10 @@ in `SetupCard.vue`.*
 
 - `chore: rename client to multitudes, drop vite proxy` committed locally (`c5a1cd0`) but `git push` failed: `Could not resolve host: github.com`. No network in this environment — commit needs to be pushed manually, or re-run when network is available.
 
+### P2 — open issue triage (2026-08-17)
+
+- **Scraper worker concurrency** *(P2 issues, found 2026-08-16)* — worker is single-threaded; only one Chromium tab opens at a time. Original resolution note said "punt until there's a backlog or the user explicitly opts in". **No change made.** Open question: do we (a) gate on real backlog (defined how: e.g. queue depth > 50, or run taking > 5 min), (b) opt in opportunistically (e.g. when parallelism is already free in Playwright contexts), or (c) leave deferred until the user asks. Picking the trigger threshold is the human decision.
+
 ### UX analysis (2026-08-17) — open design calls
 
 - **Semantic colour tokens vs. ad-hoc palettes.** The August-16 token migration standardised neutrals (`--color-ink`, `--color-rule`, `--color-surface*`, `--color-accent`) but left semantic colours (`#dc2626` danger, `#dcfce7/#166534` success, `#fef3c7/#92400e` warning, `#dbeafe/#1e40af` info) hardcoded wherever they're used. There are now 6 distinct situations needing a semantic token (toast variants, danger borders, .notice text, status pills, dedupe-conf, kind-pill). **Decision:** introduce `--color-danger`, `--color-danger-bg`, `--color-success`, `--color-success-bg`, `--color-warning`, `--color-warning-bg`, `--color-info`, `--color-info-bg` in `:root`, or keep the current "Tailwind-style colour pairs" approach and let each call site pick what looks right. The token route gives consistency for free; the Tailwind-style route gives per-use flexibility. Pick one before the ISSUES items above get fixed.
