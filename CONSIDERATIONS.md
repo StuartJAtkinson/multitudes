@@ -9,3 +9,5 @@ in `SetupCard.vue`.*
 
 (New considerations get appended below as `- ` bullets.)
 
+- `chore: rename client to multitudes, drop vite proxy` committed locally (`c5a1cd0`) but `git push` failed: `Could not resolve host: github.com`. No network in this environment — commit needs to be pushed manually, or re-run when network is available.
+
