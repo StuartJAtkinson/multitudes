@@ -17,7 +17,6 @@
 
 ### Scraper (Phase 4 — Playwright-driven rich-identity scraper, MVP shipped 2026-08-16)
 
-- [ ] **Per-site depth override UI** — `scraper_sites.depth` column accepts 1-3, schema supports it; UI hard-codes the locked default and doesn't expose per-site override. Add a `depth` column to the ScraperView queue table + a `POST /api/scraper/sites/:id` PATCH for it. *(found 2026-08-16)*
 - [ ] **Scraper worker is single-threaded** — paste 200 URLs, only one Chromium tab opens at a time. The queue is serialized. Multi-worker needs per-site browser contexts; punt until there's a backlog or the user explicitly opts in. *(found 2026-08-16)*
 - [ ] **Login safety poll keeps running indefinitely if a site is queued but never picked up** — `server/src/scraper/login.ts:38-58` polls DB every 1s until the site is signaled, deleted, or failed. The poll only runs while the worker is awaiting waitForLogin for that site, so in practice it stops when the worker exits — but the timer is otherwise un-cancellable from outside the function. Low priority; no real-world trigger. *(found 2026-08-16)*
 
@@ -32,6 +31,7 @@
 - [x] **Single verb for revoke credentials** — `SetupCard.vue:228,254` button text now both read "Forget" (matches the confirm dialog at line 128: `"Forget ${source.label} credentials?"`). *(resolved 2026-08-16)*
 
 ## Resolved
+- [x] **Per-site depth override UI** — `scraper_sites.depth` column accepts 1-3, schema supports it; UI hard-codes the locked default and doesn't expose per-site override. Add a `depth` column to the ScraperView queue table + a `POST /api/scraper/sites/:id` PATCH for it. *(found 2026-08-16)* — auto-continue *(resolved 2026-08-17)*
 - [x] **Stale pre-rename references to "Data Reclaimer"** — `client/src/style.css:1`'s comment still says "Global styles for Data Reclaimer", and both `package.json` files are named `data-reclaimer*`, left over from before the project was renamed to "Multitudes". Update the comment and package names. — auto-continue *(resolved 2026-08-03)*
 - [x] **Same destructive action, different border-colour strength** — `App.vue:187` `.import-btn.danger { border-color:#f0d4d4 }` (pale) vs `SetupCard.vue:351` `.actions button.danger { border-color:#dc2626 }` (saturated). Same red text in both, different border weight for equivalent destructive controls — pick one. — auto-continue *(resolved 2026-08-03)*
 - [x] **One heading skips the site-wide Georgia-serif heading treatment** — every other h1/h2 sets `font-family:'Georgia',serif; font-weight:400` (`App.vue:145-150,205-210`; `FacetsView.vue:648-654,785-790`; `SetupView.vue:81-86`) except `FacetsView.vue:517` `.sidebar-header h2`, which inherits the sans-serif stack and uses a one-off colour `#212529` instead of the body's `#1a1a1a`. Align it to match its siblings. — auto-continue *(resolved 2026-08-03)*
