@@ -323,8 +323,8 @@ function lastImportLabel(): string | null {
   border-radius: 999px;
 }
 .status-pill.ok {
-  background: #dcfce7;
-  color: #166534;
+  background: var(--color-success-bg);
+  color: var(--color-success);
 }
 .status-pill.none {
   background: #f1f1f1;
@@ -387,11 +387,11 @@ function lastImportLabel(): string | null {
   background: #333;
 }
 .actions button.danger {
-  color: #dc2626;
-  border-color: #dc2626;
+  color: var(--color-danger);
+  border-color: var(--color-danger);
 }
 .actions button.danger:hover:not(:disabled) {
-  background: #fef2f2;
+  background: var(--color-danger-bg);
 }
 .last-import {
   margin: 0;

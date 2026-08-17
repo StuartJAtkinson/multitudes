@@ -210,11 +210,11 @@ function handleRetry() {
   flex-shrink: 0;
 }
 .import-btn.danger {
-  color: #dc2626;
-  border-color: #dc2626;
+  color: var(--color-danger);
+  border-color: var(--color-danger);
 }
 .import-btn.danger:hover {
-  background: #fef2f2;
+  background: var(--color-danger-bg);
 }
 
 .init-overlay {
@@ -236,7 +236,7 @@ function handleRetry() {
   margin: 0 0 12px;
 }
 .init-error {
-  color: #dc2626;
+  color: var(--color-danger);
   margin-bottom: 12px;
 }
 .init-content button {
@@ -259,11 +259,11 @@ function handleRetry() {
   box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
 }
 .toast.success {
-  background: var(--color-ink);
-  color: var(--color-surface-raised);
+  background: var(--color-success);
+  color: var(--color-success-bg);
 }
 .toast.error {
-  background: #dc2626;
+  background: var(--color-danger);
   color: #fff;
 }
 .toast-enter-active,

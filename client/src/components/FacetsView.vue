@@ -444,7 +444,7 @@ function entityName(id: string): string {
           <li v-for="(m, i) in suggestions.dedupe" :key="i" class="dedupe-item">
             <div class="dedupe-header">
               <span class="dedupe-keep">{{ entityName(m.keepId) }}</span>
-              <span class="dedupe-conf" :class="m.confidence">{{ m.confidence }}</span>
+              <span class="dedupe-confidence" :class="`confidence-${m.confidence}`">{{ m.confidence }}</span>
             </div>
             <div class="dedupe-rationale" v-if="m.rationale">{{ m.rationale }}</div>
             <div class="dedupe-mergees">
@@ -581,8 +581,8 @@ function entityName(id: string): string {
   z-index: 1000;
   box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
 }
-.toast.success { background: var(--color-ink); color: var(--color-surface-raised); }
-.toast.error { background: #dc2626; color: var(--color-surface-raised); }
+.toast.success { background: var(--color-success); color: var(--color-success-bg); }
+.toast.error { background: var(--color-danger); color: var(--color-surface-raised); }
 .toast-enter-active, .toast-leave-active { transition: all 0.3s ease; }
 .toast-enter-from, .toast-leave-to { opacity: 0; transform: translateY(20px); }
 
@@ -679,7 +679,7 @@ function entityName(id: string): string {
   border-radius: 3px;
 }
 .row-action:hover { background: rgba(0, 0, 0, 0.05); color: var(--color-ink); }
-.row-action.danger:hover { background: #dc2626; color: var(--color-surface-raised); }
+.row-action.danger:hover { background: var(--color-danger); color: var(--color-surface-raised); }
 .empty { color: var(--color-faint); font-style: italic; padding: 8px; }
 
 .sidebar-divider {
@@ -791,16 +791,19 @@ function entityName(id: string): string {
 }
 .dedupe-header { display: flex; align-items: center; gap: 8px; }
 .dedupe-keep { font-weight: 600; font-size: 0.9375rem; }
-.dedupe-conf {
+/* Renamed from .dedupe-conf to make the palette duplication with
+   .kind-pill deliberate + named. The hex pairs are identical by design
+   (per CONSIDERATIONS Q3 decision split-dedupe-rename). */
+.dedupe-confidence {
   font-size: 0.6875rem;
   padding: 1px 6px;
   border-radius: 8px;
   text-transform: uppercase;
   letter-spacing: 0.04em;
 }
-.dedupe-conf.high { background: #dcfce7; color: #166534; }
-.dedupe-conf.medium { background: #fef3c7; color: #92400e; }
-.dedupe-conf.wikidata { background: #ede9fe; color: #5b21b6; }
+.dedupe-confidence.confidence-high     { background: #dcfce7; color: #166534; }
+.dedupe-confidence.confidence-medium   { background: #fef3c7; color: #92400e; }
+.dedupe-confidence.confidence-wikidata { background: #ede9fe; color: #5b21b6; }
 .dedupe-rationale { font-size: 0.75rem; color: #475569; margin-top: 2px; }
 .dedupe-mergees { margin-top: 6px; display: flex; align-items: center; flex-wrap: wrap; gap: 4px; }
 .dedupe-arrow { color: #94a3b8; font-size: 0.875rem; }
@@ -846,7 +849,7 @@ function entityName(id: string): string {
 }
 .kind-pill.person { background: #dbeafe; color: #1e40af; }
 .kind-pill.business { background: #fef3c7; color: #92400e; }
-.kind-pill.product { background: #dcfce7; color: #166534; }
+.kind-pill.product { background: var(--color-success-bg); color: var(--color-success); }
 .kind-pill.media { background: #fce7f3; color: #9d174d; }
 
 /* Wikidata QID column — monospaced badge linking out to wikidata.org.
@@ -929,7 +932,7 @@ function entityName(id: string): string {
   transition: background 0.1s;
 }
 .pill:hover { background: var(--color-rule); }
-.pill.needed { background: #dcfce7; color: #166534; border-color: #bbf7d0; }
+.pill.needed { background: var(--color-success-bg); color: var(--color-success); border-color: #bbf7d0; }
 .pill.unnecessary { background: #f1f3f5; color: #94a3b8; border-color: #e2e8f0; text-decoration: line-through; }
 .settings-hint {
   margin: 4px 0 0;
@@ -960,7 +963,7 @@ function entityName(id: string): string {
   padding: 48px;
   color: var(--color-faint);
 }
-.error { color: #dc2626; }
+.error { color: var(--color-danger); }
 
 .btn-primary {
   padding: 6px 12px;

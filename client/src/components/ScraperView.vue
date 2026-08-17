@@ -286,7 +286,7 @@ textarea {
 .site-status.queued { background: var(--color-surface); color: var(--color-faint); }
 .site-status.needs_login { background: #fef3c7; color: #92400e; }
 .site-status.crawling { background: #dbeafe; color: #1e40af; }
-.site-status.crawled { background: #dcfce7; color: #166534; }
+.site-status.crawled { background: var(--color-success-bg); color: var(--color-success); }
 .site-status.failed { background: #fee2e2; color: #991b1b; }
 .site-url { font-weight: 500; flex: 1; min-width: 200px; word-break: break-all; }
 .site-hint { color: var(--color-faint); font-size: 0.875rem; }
@@ -321,7 +321,7 @@ textarea {
 }
 .notice.error {
   border-color: #fecaca;
-  background: #fef2f2;
+  background: var(--color-danger-bg);
   color: #991b1b;
   display: flex;
   justify-content: space-between;

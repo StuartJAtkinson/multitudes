@@ -253,5 +253,5 @@ function fmtDate(d: Date | string) {
   padding: 48px;
   color: var(--color-faint);
 }
-.error { color: #dc2626; }
+.error { color: var(--color-danger); }
 </style>

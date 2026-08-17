@@ -20,6 +20,13 @@
   /* Accent + focus */
   --color-accent: #2563eb;
 
+  /* Semantic state colours (danger + success only — warning/info still
+     inline per Q1 = add-danger-only). */
+  --color-danger: #dc2626;
+  --color-danger-bg: #fef2f2;
+  --color-success: #166534;
+  --color-success-bg: #dcfce7;
+
   /* Scrollbar greys (unchanged; not part of the palette conflict) */
   --color-scrollbar-track: transparent;
   --color-scrollbar-thumb: #d1d5db;

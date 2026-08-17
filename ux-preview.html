@@ -1,0 +1,651 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Multitudes — UX preview &amp; decisions</title>
+  <style>
+    /* ─────────────────────────────────────────────────────────────────
+       Mirrors client/src/style.css :root tokens. Editing this block
+       here doesn't change the project — it just lets you eyeball the
+       current token set next to the components that consume it.
+       ───────────────────────────────────────────────────────────────── */
+    :root {
+      --color-ink: #1a1a1a;
+      --color-muted: #555;
+      --color-faint: #666;
+      --color-rule: #e5e5e5;
+      --color-surface: #fafafa;
+      --color-surface-raised: #fff;
+      --color-accent: #2563eb;
+
+      /* Demo-only semantic guesses so the live polls can switch with CSS.
+         These do NOT exist in style.css yet — Q1 asks whether to add them. */
+      --color-danger: #dc2626;
+      --color-danger-bg: #fef2f2;
+      --color-success: #166534;
+      --color-success-bg: #dcfce7;
+      --color-warning: #92400e;
+      --color-warning-bg: #fef3c7;
+      --color-info: #1e40af;
+      --color-info-bg: #dbeafe;
+      --color-muted-bg: #f1f5f9;
+      --color-violet-bg: #ede9fe;
+      --color-violet-fg: #5b21b6;
+
+      --color-pill-person-bg: #dbeafe;  --color-pill-person-fg: #1e40af;
+      --color-pill-business-bg: #fef3c7; --color-pill-business-fg: #92400e;
+      --color-pill-product-bg: #dcfce7;  --color-pill-product-fg: #166534;
+      --color-pill-media-bg: #fce7f3;    --color-pill-media-fg: #9d174d;
+    }
+
+    /* ── Q1: semantic tokens ON/OFF ───────────────────────────────────── */
+    body.q1-off {
+      /* Project today: semantic colours are inline hex everywhere.
+         In "off" mode we *replace* the semantic-token defaults with
+         the literal hex values the components currently use, so the
+         preview looks identical to production. */
+      --color-danger: #dc2626;
+      --color-danger-bg: #fef2f2;
+      --color-success: #1a1a1a;       /* toast.success = ink today */
+      --color-success-bg: #dcfce7;
+      --color-warning: #92400e;
+      --color-warning-bg: #fef3c7;
+      --color-info: #1e40af;
+      --color-info-bg: #dbeafe;
+      --color-muted-bg: #f1f3f5;
+      --color-violet-bg: #ede9fe;
+      --color-violet-fg: #5b21b6;
+    }
+
+    /* ── Q3: source pill palette variants ────────────────────────────── */
+    body.q3-current { /* default = current behaviour, one-off per-source */ }
+    body.q3-tiered {
+      .src-github, .src-x, .src-manual, .src-chrome { background:#f1f5f9; color:#1a1a1a; }
+      .src-bluesky, .src-mastodon, .src-reddit, .src-facebook { background:#f1f5f9; color:#1a1a1a; }
+      .src-youtube, .src-youtube_watchlater, .src-spotify { background:#f1f5f9; color:#1a1a1a; }
+      .src-pocket, .src-wallabag, .src-wallabag_star, .src-opml_subscription { background:#f1f5f9; color:#1a1a1a; }
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      font-size: 14px;
+      background: var(--color-surface);
+      color: var(--color-ink);
+      margin: 0;
+      line-height: 1.5;
+    }
+    h1, h2, h3, h4 { font-family: 'Georgia', serif; font-weight: 400; margin: 0 0 8px; }
+    h1 { font-size: 1.6rem; }
+    h2 { font-size: 1.25rem; margin-top: 24px; }
+    h3 { font-size: 1rem; font-weight: 600; margin-top: 16px; }
+    code, pre { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.8125rem; }
+    pre { background: var(--color-surface-raised); border:1px solid var(--color-rule); padding:10px; border-radius:6px; overflow:auto; }
+
+    .page { max-width: 1100px; margin: 0 auto; padding: 24px; }
+
+    /* ── TOASTS (FacetsView.vue) ─────────────────────────────────────── */
+    .toast {
+      display: inline-block;
+      padding: 10px 16px;
+      border-radius: 6px;
+      margin-right: 8px;
+      font-size: 0.875rem;
+    }
+    .toast.success { background: var(--color-success); color: var(--color-surface-raised); }
+    .toast.error   { background: var(--color-danger);  color: var(--color-surface-raised); }
+
+    /* ── BUTTONS (App, SetupCard, FacetsView, SetupView) ─────────────── */
+    .btn-primary {
+      background: var(--color-ink);
+      color: var(--color-surface-raised);
+      border: 0; border-radius: 6px;
+      padding: 6px 14px;
+      font-size: 0.875rem;
+      cursor: pointer;
+      margin-right: 6px;
+    }
+    .btn-primary:hover { background: #333; }
+    .btn-primary:disabled { background: #adb5bd; cursor: not-allowed; }
+    .btn-secondary {
+      background: var(--color-surface-raised);
+      border: 1px solid var(--color-rule);
+      color: var(--color-ink);
+      border-radius: 6px;
+      padding: 6px 12px;
+      font-size: 0.875rem;
+      cursor: pointer;
+      margin-right: 6px;
+    }
+    .btn-secondary:hover { background: #f1f3f5; }
+    .btn-suggest {
+      background: var(--color-ink);
+      color: var(--color-surface-raised);
+      border: 0; border-radius: 6px;
+      padding: 6px 14px;
+      font-size: 0.875rem;
+      cursor: pointer;
+    }
+
+    /* ── DANGER (App.vue .import-btn.danger / SetupCard .actions button.danger) ── */
+    .danger-soft { border:1px solid #f0d4d4; color:#dc2626; background:#fff; padding:6px 12px; border-radius:4px; font-size:.875rem; cursor:pointer; margin-right:6px;}
+    .danger-hard { border:1px solid #dc2626; color:#dc2626; background:#fef2f2; padding:6px 12px; border-radius:4px; font-size:.875rem; cursor:pointer; margin-right:6px;}
+
+    /* ── NOTICE / DRIFT BANNER (DriftBanner, SetupCard.diagnose-panel, FacetsView.suggestions-panel) ── */
+    .notice {
+      background: #fff7ed;
+      border: 1px solid #fed7aa;
+      border-radius: 8px;
+      padding: 10px 16px;
+      color: #7c2d12;
+      margin: 8px 0;
+    }
+    .notice code, .notice .drift-meta { color: #9a3412; }
+    .notice.muted { background: #f8f8f8; color: var(--color-faint); border-color: var(--color-rule); font-style: italic; }
+
+    /* ── STATUS PILLS (SetupCard.status-pill, SetupView) ─────────────── */
+    .status-pill {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 4px;
+      font-size: 0.6875rem;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      margin-right: 4px;
+    }
+    .status-pill.ok       { background: #dcfce7; color: #166534; }
+    .status-pill.idle     { background: #f1f1f1; color: var(--color-faint); }
+    .status-pill.linked   { background: #dcfce7; color: #166534; }
+    .status-pill.unlinked { background: #fee2e2; color: #991b1b; }
+
+    /* ── DEDUPE-CONF (FacetsView) ────────────────────────────────────── */
+    .dedupe-conf {
+      display: inline-block;
+      padding: 1px 8px;
+      border-radius: 3px;
+      font-size: 0.6875rem;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      margin-right: 6px;
+    }
+    .dedupe-conf.high     { background: var(--color-pill-product-bg);  color: var(--color-pill-product-fg); }
+    .dedupe-conf.medium   { background: var(--color-pill-business-bg); color: var(--color-pill-business-fg); }
+    .dedupe-conf.wikidata { background: var(--color-violet-bg);        color: var(--color-violet-fg); }
+
+    /* ── KIND-PILL (FacetsView) ──────────────────────────────────────── */
+    .kind-pill {
+      display: inline-block;
+      padding: 1px 8px;
+      border-radius: 3px;
+      font-size: 0.6875rem;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+    .kind-pill.person   { background: var(--color-pill-person-bg);   color: var(--color-pill-person-fg); }
+    .kind-pill.business { background: var(--color-pill-business-bg); color: var(--color-pill-business-fg); }
+    .kind-pill.product  { background: var(--color-pill-product-bg);  color: var(--color-pill-product-fg); }
+    .kind-pill.media    { background: var(--color-pill-media-bg);    color: var(--color-pill-media-fg); }
+
+    /* ── CHANNEL PILLS (FacetsView.pill) ─────────────────────────────── */
+    .pill {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 4px;
+      font-size: 0.6875rem;
+      border: 1px solid transparent;
+      margin-right: 4px;
+    }
+    .pill.needed       { background: var(--color-pill-product-bg); color: var(--color-pill-product-fg); border-color: #bbf7d0; }
+    .pill.unnecessary  { background: #f1f3f5; color: #94a3b8; border-color: #e2e8f0; text-decoration: line-through; }
+
+    /* ── SITE STATUS (ScraperView) ───────────────────────────────────── */
+    .site-status {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 4px;
+      font-size: 0.6875rem;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      margin-right: 4px;
+    }
+    .site-status.queued      { background: var(--color-surface); color: var(--color-faint); }
+    .site-status.needs_login { background: var(--color-warning-bg); color: var(--color-warning); }
+    .site-status.crawling    { background: var(--color-info-bg);    color: var(--color-info); }
+    .site-status.crawled     { background: var(--color-pill-product-bg); color: var(--color-pill-product-fg); }
+    .site-status.failed      { background: #fee2e2; color: #991b1b; }
+
+    /* ── OBS KIND (ScraperView) ──────────────────────────────────────── */
+    .obs-kind {
+      display: inline-block;
+      padding: 1px 6px;
+      border-radius: 3px;
+      font-size: 0.625rem;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      margin-right: 4px;
+    }
+    .obs-kind.follow       { background: var(--color-info-bg);    color: var(--color-info); }
+    .obs-kind.like         { background: #fee2e2; color: #991b1b; }
+    .obs-kind.saved        { background: var(--color-warning-bg); color: var(--color-warning); }
+    .obs-kind.profile_meta { background: var(--color-violet-bg);   color: var(--color-violet-fg); }
+
+    /* ── SOURCE PILLS (ItemsTable.SOURCE_META) ───────────────────────── */
+    .src {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 4px;
+      font-size: 0.6875rem;
+      font-weight: 500;
+      margin: 2px 2px 2px 0;
+    }
+    .src.chrome_bookmark       { background:#f1f5f9; color:#0f172a; }
+    .src.github_star           { background:#0f172a; color:#ffffff; }
+    .src.bluesky_follow        { background:#1185fe; color:#ffffff; }
+    .src.youtube_subscription  { background:#fee2e2; color:#dc2626; }
+    .src.youtube_watchlater    { background:#fef3c7; color:#b45309; }
+    .src.facebook_like         { background:#dbeafe; color:#1d4ed8; }
+    .src.facebook_page         { background:#dbeafe; color:#1d4ed8; }
+    .src.mastodon_follow       { background:#e9d5ff; color:#6b21a8; }
+    .src.reddit_subreddit      { background:#fee2e2; color:#b91c1c; }
+    .src.x_follow              { background:#0f172a; color:#ffffff; }
+    .src.spotify_artist        { background:#dcfce7; color:#15803d; }
+    .src.manual                { background:#f3f4f6; color:#374151; }
+    .src.pocket_save           { background:#fee2e2; color:#b91c1c; }
+    .src.wallabag_entry        { background:#fef3c7; color:#b45309; }
+    .src.wallabag_star         { background:#ede9fe; color:#5b21b6; }
+    .src.opml_subscription     { background:#dbeafe; color:#1e40af; }
+    body.q3-tiered .src { background:#f1f5f9; color:#1a1a1a; }
+
+    /* ── DEDUPE PANEL (FacetsView) ───────────────────────────────────── */
+    .dedupe-panel {
+      background: #f0f9ff;
+      border: 1px solid #bae6fd;
+      border-radius: 8px;
+      padding: 12px 16px;
+      margin: 8px 0;
+    }
+    .dedupe-explainer { font-size: 0.75rem; color: #475569; margin: 0 0 8px; }
+
+    /* ── EMPTY PANEL (FacetsView.empty-suggestions) ──────────────────── */
+    .empty-panel {
+      background: #f1f3f5;
+      border: 1px solid #dee2e6;
+      border-radius: 8px;
+      padding: 16px;
+      margin: 8px 0;
+    }
+
+    /* ── ITEMS TABLE sample (ItemsTable) ─────────────────────────────── */
+    table.items {
+      width: 100%;
+      border-collapse: collapse;
+      background: var(--color-surface-raised);
+      border: 1px solid var(--color-rule);
+      border-radius: 6px;
+      overflow: hidden;
+      margin: 8px 0;
+      font-size: 0.8125rem;
+    }
+    table.items th { text-align: left; padding: 8px; border-bottom: 1px solid var(--color-rule); background: var(--color-surface); color: var(--color-muted); }
+    table.items td { padding: 8px; border-bottom: 1px solid var(--color-rule); }
+    table.items tr:hover td { background: #fafbfc; }
+    table.items a { color: #1d4ed8; border-bottom: 1px solid #1d4ed8; }
+
+    /* ── POLL / DECISION CARD ────────────────────────────────────────── */
+    .decision {
+      background: var(--color-surface-raised);
+      border: 2px solid var(--color-accent);
+      border-radius: 10px;
+      padding: 16px 20px;
+      margin: 20px 0;
+    }
+    .decision h2 { margin-top: 0; }
+    .decision ol { margin: 0; padding-left: 20px; }
+    .decision li { margin: 10px 0; }
+    .decision label { display: block; cursor: pointer; padding: 6px 10px; border-radius: 4px; }
+    .decision label:hover { background: var(--color-surface); }
+    .decision input[type="radio"] { margin-right: 6px; }
+    .decision small { color: var(--color-faint); display: block; margin-top: 2px; }
+
+    .section { background: var(--color-surface-raised); border: 1px solid var(--color-rule); border-radius: 8px; padding: 16px 20px; margin: 12px 0; }
+    .row { display: flex; gap: 16px; flex-wrap: wrap; align-items: center; margin: 8px 0; }
+    .swatch { display: inline-flex; align-items: center; gap: 6px; font-size: 0.75rem; color: var(--color-faint); }
+    .swatch span.sq { width: 14px; height: 14px; border-radius: 3px; border: 1px solid var(--color-rule); display: inline-block; }
+
+    /* Copy-out box */
+    pre.answers { background:#0f172a; color:#e2e8f0; padding:12px; border-radius:6px; }
+  </style>
+</head>
+<body>
+  <div class="page">
+
+    <h1>Multitudes — UX preview &amp; decisions</h1>
+    <p>Every style the components currently ship is rendered below, in their <em>actual</em> hex values. Four numbered polls at the bottom correspond to the four open CONSIDERATIONS.md design calls; tick what you want and copy the answers back.</p>
+
+    <!-- ─── 1. TOKENS ─── -->
+    <div class="section">
+      <h2>1. Design tokens (today)</h2>
+      <p>These are the <code>:root</code> tokens in <code>client/src/style.css</code>. Everything else in the file system is either a token or a hardcoded hex.</p>
+      <div class="row">
+        <span class="swatch"><span class="sq" style="background:#1a1a1a"></span> --color-ink</span>
+        <span class="swatch"><span class="sq" style="background:#555"></span> --color-muted</span>
+        <span class="swatch"><span class="sq" style="background:#666"></span> --color-faint</span>
+        <span class="swatch"><span class="sq" style="background:#e5e5e5"></span> --color-rule</span>
+        <span class="swatch"><span class="sq" style="background:#fafafa"></span> --color-surface</span>
+        <span class="swatch"><span class="sq" style="background:#fff"></span> --color-surface-raised</span>
+        <span class="swatch"><span class="sq" style="background:#2563eb"></span> --color-accent</span>
+      </div>
+    </div>
+
+    <!-- ─── 2. TOASTS ─── -->
+    <div class="section">
+      <h2>2. Toasts (FacetsView.vue:584-585)</h2>
+      <p>Q2 will ask whether the success toast should be a real semantic <em>success</em> colour instead of <code>--color-ink</code> (which is the same colour as <code>.btn-primary</code> — looks like an action button, not feedback).</p>
+      <span class="toast success">✓ Drift resolved</span>
+      <span class="toast error">⚠ Failed to assign</span>
+    </div>
+
+    <!-- ─── 3. BUTTONS ─── -->
+    <div class="section">
+      <h2>3. Buttons (App, SetupCard, FacetsView, SetupView)</h2>
+      <p>Three different padding values existed (6px12 / 6px14 / 8px16) — fixed to one canonical set in 2026-08-02.</p>
+      <button class="btn-primary">Primary (FacetsView)</button>
+      <button class="btn-secondary">Secondary</button>
+      <button class="btn-suggest">✨ Suggest</button>
+      <button class="btn-primary" disabled>Disabled</button>
+    </div>
+
+    <!-- ─── 4. DANGER VARIANTS ─── -->
+    <div class="section">
+      <h2>4. Destructive buttons (App.vue .import-btn.danger vs SetupCard.vue .actions button.danger)</h2>
+      <p>Fixed in 2026-08-03 — both now saturated.</p>
+      <button class="danger-soft">Old App.vue style</button>
+      <button class="danger-hard">Current SetupCard style</button>
+    </div>
+
+    <!-- ─── 5. NOTICE / DRIFT ─── -->
+    <div class="section">
+      <h2>5. Notice / drift banner</h2>
+      <p>Centralised in 2026-08-17 — <code>.notice</code> sets its own text colour; <code>DriftBanner</code> and <code>SetupCard.diagnose-panel</code> no longer hardcode it.</p>
+      <div class="notice">
+        <strong>DRIFT</strong> · 3 sources have changed since last import.
+        <span class="drift-meta">(last seen 2026-08-17)</span>
+        <pre>github_star × 12</pre>
+      </div>
+      <div class="notice muted">All sources up to date.</div>
+    </div>
+
+    <!-- ─── 6. STATUS / KIND / DEDUPE PILLS ─── -->
+    <div class="section">
+      <h2>6. Pills (status, kind-pill, dedupe-conf, channel, site-status, obs-kind)</h2>
+      <p>Q3 / Q4 ask whether the palettes for these are too overlapping. Rendered side-by-side so you can judge.</p>
+      <h3>6a. Status pill (SetupCard.status-pill)</h3>
+      <span class="status-pill ok">OK</span>
+      <span class="status-pill idle">IDLE</span>
+      <span class="status-pill linked">LINKED</span>
+      <span class="status-pill unlinked">UNLINKED</span>
+
+      <h3>6b. dedupe-conf (LLM confidence)</h3>
+      <span class="dedupe-conf high">HIGH</span>
+      <span class="dedupe-conf medium">MEDIUM</span>
+      <span class="dedupe-conf wikidata">WIKIDATA</span>
+
+      <h3>6c. kind-pill (entity taxonomy)</h3>
+      <span class="kind-pill person">PERSON</span>
+      <span class="kind-pill business">BUSINESS</span>
+      <span class="kind-pill product">PRODUCT</span>
+      <span class="kind-pill media">MEDIA</span>
+      <p style="font-size:.75rem;color:var(--color-faint);margin-top:6px">Notice <em>kind-pill.product</em> = <em>dedupe-conf.high</em> and <em>kind-pill.business</em> = <em>dedupe-conf.medium</em>. Different concepts, same colour pair.</p>
+
+      <h3>6d. Channel pill (FacetsView.pill.needed / unnecessary)</h3>
+      <span class="pill needed">needed · Gmail</span>
+      <span class="pill unnecessary">unnecessary · X</span>
+
+      <h3>6e. Scraper site-status</h3>
+      <span class="site-status queued">queued</span>
+      <span class="site-status needs_login">needs_login</span>
+      <span class="site-status crawling">crawling</span>
+      <span class="site-status crawled">crawled</span>
+      <span class="site-status failed">failed</span>
+
+      <h3>6f. Scraper obs-kind</h3>
+      <span class="obs-kind follow">FOLLOW</span>
+      <span class="obs-kind like">LIKE</span>
+      <span class="obs-kind saved">SAVED</span>
+      <span class="obs-kind profile_meta">PROFILE_META</span>
+    </div>
+
+    <!-- ─── 7. SOURCE PILLS ─── -->
+    <div class="section">
+      <h2>7. Source pills (ItemsTable.SOURCE_META)</h2>
+      <p>Q4 asks whether to collapse these to a tiered palette or keep per-source brand colours.</p>
+      <p><strong>Current (one-off per source):</strong></p>
+      <div>
+        <span class="src chrome_bookmark">Chrome</span>
+        <span class="src github_star">GitHub</span>
+        <span class="src bluesky_follow">Bluesky</span>
+        <span class="src youtube_subscription">YouTube</span>
+        <span class="src youtube_watchlater">YT Saved</span>
+        <span class="src facebook_like">FB Like</span>
+        <span class="src facebook_page">Facebook</span>
+        <span class="src mastodon_follow">Mastodon</span>
+        <span class="src reddit_subreddit">Reddit</span>
+        <span class="src x_follow">X</span>
+        <span class="src spotify_artist">Spotify</span>
+        <span class="src manual">Manual</span>
+        <span class="src pocket_save">Pocket</span>
+        <span class="src wallabag_entry">Wallabag</span>
+        <span class="src wallabag_star">WB Star</span>
+        <span class="src opml_subscription">OPML</span>
+      </div>
+      <p style="font-size:.75rem;color:var(--color-faint);margin-top:6px">Q4 lets you toggle a tiered (all-grey) variant to compare.</p>
+    </div>
+
+    <!-- ─── 8. ITEMS TABLE SAMPLE ─── -->
+    <div class="section">
+      <h2>8. ItemsTable sample row</h2>
+      <table class="items">
+        <thead><tr><th>Source</th><th>Title</th><th>Kind</th><th>Added</th></tr></thead>
+        <tbody>
+          <tr><td><span class="src github_star">GitHub</span></td><td><a>rdlowr/facet-cli</a></td><td><span class="kind-pill product">PRODUCT</span></td><td>2026-08-14</td></tr>
+          <tr><td><span class="src bluesky_follow">Bluesky</span></td><td><a>@stooj.bsky.social</a></td><td><span class="kind-pill person">PERSON</span></td><td>2026-08-12</td></tr>
+          <tr><td><span class="src spotify_artist">Spotify</span></td><td><a>Brian Eno — Music for Airports</a></td><td><span class="kind-pill media">MEDIA</span></td><td>2026-08-09</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <!-- ─── 9. DEDUPE PANEL SAMPLE ─── -->
+    <div class="section">
+      <h2>9. Dedupe panel (FacetsView.suggestions-panel)</h2>
+      <p>Bespoke blue <code>#f0f9ff / #bae6fd</code> — a fourth "info" surface on top of the standard <code>.notice</code>.</p>
+      <div class="dedupe-panel">
+        <h3 style="margin-top:0">Duplicates</h3>
+        <p class="dedupe-explainer">Same external thing appearing on different platforms.</p>
+        <span class="dedupe-conf high">HIGH</span> @stooj ↔ stooj.com <span style="color:#94a3b8">→</span>
+        <button class="btn-primary">Accept merge</button>
+        <button class="btn-secondary">Dismiss</button>
+      </div>
+    </div>
+
+    <!-- ─── 10. EMPTY PANEL ─── -->
+    <div class="section">
+      <h2>10. Empty / no-suggestions panel (FacetsView.empty-suggestions)</h2>
+      <div class="empty-panel">
+        <h3 style="margin-top:0">No suggestions</h3>
+        <p style="font-size:.8125rem;color:var(--color-muted);margin:0">Set <code>ANTHROPIC_API_KEY</code> in <code>server/.env</code> to enable LLM-driven suggestions.</p>
+      </div>
+    </div>
+
+    <!-- ═══════════════════════════════════════════════════════════════
+         DECISION POLLS
+         ═══════════════════════════════════════════════════════════════ -->
+
+    <h1 style="margin-top:32px">Decisions to make</h1>
+    <p>Tick exactly one option per question. Answers save to <code>localStorage</code> and the preview above re-renders when Q1, Q3, or Q4 changes.</p>
+
+    <!-- ── Q1 ── -->
+    <div class="decision" id="q1">
+      <h2>Q1. Semantic colour tokens</h2>
+      <p style="margin-top:0">Add semantic tokens (<code>--color-danger</code>, <code>--color-success</code>, <code>--color-warning</code>, <code>--color-info</code>, plus <code>-bg</code> variants) to <code>:root</code>, and migrate all the bespoke hex uses onto them?</p>
+      <ol>
+        <li>
+          <label><input type="radio" name="q1" value="add-tokens" data-body="q1-on" />
+            <strong>Add 8 semantic tokens</strong> + migrate every site.
+            <small>--color-danger, --color-danger-bg, --color-success, --color-success-bg, --color-warning, --color-warning-bg, --color-info, --color-info-bg. Single source of truth for state colours. ~25 call-site edits.</small>
+          </label>
+        </li>
+        <li>
+          <label><input type="radio" name="q1" value="add-danger-only" data-body="q1-on" />
+            <strong>Add just <code>--color-danger</code> + <code>--color-success</code></strong>.
+            <small>Cover only the cases that currently clash (toast, danger borders). Leave warning/info as inline hex for now.</small>
+          </label>
+        </li>
+        <li>
+          <label><input type="radio" name="q1" value="no-tailwind-style" data-body="q1-off" />
+            <strong>Keep "Tailwind-style" — no semantic tokens.</strong>
+            <small>Each call site picks its own hex from a fixed mental palette. Maximum flexibility, zero token churn. (This is what the project does today.)</small>
+          </label>
+        </li>
+      </ol>
+    </div>
+
+    <!-- ── Q2 ── -->
+    <div class="decision" id="q2">
+      <h2>Q2. Toast colour sources</h2>
+      <p>The toast uses <code>var(--color-ink)</code> for success and <code>#dc2626</code> for error — inconsistent. Pick:</p>
+      <ol>
+        <li>
+          <label><input type="radio" name="q2" value="ink-success-token-danger" />
+            <strong>Success = ink (current), error = <code>--color-danger</code> token</strong>
+            <small>Minimal change. As long as a real <code>--color-danger</code> token exists (per Q1), the error toast stops being a literal hex.</small>
+          </label>
+        </li>
+        <li>
+          <label><input type="radio" name="q2" value="both-tokens" />
+            <strong>Success = <code>--color-success</code> token, error = <code>--color-danger</code> token</strong>
+            <small>Both become real semantic tokens. Requires Q1 to add them. Toast becomes unambiguous feedback.</small>
+          </label>
+        </li>
+        <li>
+          <label><input type="radio" name="q2" value="ink-both" />
+            <strong>Both = ink (success) and a darker ink (error)</strong>
+            <small>Stay on the neutral palette. Risk: two near-identical dark toasts.</small>
+          </label>
+        </li>
+      </ol>
+    </div>
+
+    <!-- ── Q3 ── -->
+    <div class="decision" id="q3">
+      <h2>Q3. kind-pill vs dedupe-conf palette collision</h2>
+      <p>Both currently reach for the same four colour pairs. Same palette = same render. What should they do?</p>
+      <ol>
+        <li>
+          <label><input type="radio" name="q3" value="split-taxonomy-neutral" data-body="q3-tiered" />
+            <strong>Split: kind-pills → neutral taxonomy, dedupe-conf keeps warm semantic colours</strong>
+            <small>kind-pill = greys + one accent (taxonomy shouldn't compete with status). dedupe-conf = green/amber/violet as today.</small>
+          </label>
+        </li>
+        <li>
+          <label><input type="radio" name="q3" value="split-dedupe-rename" data-body="q3-current" />
+            <strong>Split: rename the classes to make duplication deliberate</strong>
+            <small>Keep identical hex, but rename dedupe-conf to .conf-high / .conf-medium / .conf-wikidata so the duplication is at least named.</small>
+          </label>
+        </li>
+        <li>
+          <label><input type="radio" name="q3" value="no-split" data-body="q3-current" />
+            <strong>Keep as-is (accidental duplication)</strong>
+            <small>Document that they share the semantic palette, accept that entity = high confidence collision.</small>
+          </label>
+        </li>
+      </ol>
+    </div>
+
+    <!-- ── Q4 ── -->
+    <div class="decision" id="q4">
+      <h2>Q4. SOURCE_META palette</h2>
+      <p>16 source pills, one-off hex per brand. Pick:</p>
+      <ol>
+        <li>
+          <label><input type="radio" name="q4" value="tiered" data-body="q4-tiered" />
+            <strong>Tiered — all greys, brand colours reserved for SetupView</strong>
+            <small>The 3,500-row table reads as one design. Per-source brand stays only on the credential cards where it identifies the connector.</small>
+          </label>
+        </li>
+        <li>
+          <label><input type="radio" name="q4" value="3-tier" data-body="q4-current" />
+            <strong>3-tier: neutral default + 2 brand-accent tiers (social, media)</strong>
+            <small>Compromise — 3 colours instead of 16, brand still visible.</small>
+          </label>
+        </li>
+        <li>
+          <label><input type="radio" name="q4" value="keep" data-body="q4-current" />
+            <strong>Keep one-off per-source brand hex</strong>
+            <small>Most authentic but visually noisy in dense tables. Current state.</small>
+          </label>
+        </li>
+      </ol>
+    </div>
+
+    <!-- ── export ── -->
+    <div class="section">
+      <h2>Your answers (copy + paste back)</h2>
+      <p>The block below updates live as you tick. Copy and paste into chat.</p>
+      <pre class="answers" id="answers">No selections yet.</pre>
+      <button class="btn-primary" id="reset">Reset</button>
+    </div>
+
+  </div>
+
+  <script>
+    const STORAGE_KEY = 'multitudes-ux-decisions';
+
+    function load() {
+      try { return JSON.parse(localStorage.getItem(STORAGE_KEY)) || {}; }
+      catch { return {}; }
+    }
+    function save(d) { localStorage.setItem(STORAGE_KEY, JSON.stringify(d)); }
+
+    function render() {
+      const d = load();
+      // Apply choices to body class
+      document.body.className = '';
+      if (d.q1 === 'no-tailwind-style') document.body.classList.add('q1-off');
+      else document.body.classList.add('q1-on');
+      if (d.q3 === 'split-taxonomy-neutral') document.body.classList.add('q3-tiered');
+      else document.body.classList.add('q3-current');
+      if (d.q4 === 'tiered') document.body.classList.add('q4-tiered');
+
+      // Tick radios
+      for (const q of ['q1','q2','q3','q4']) {
+        for (const r of document.querySelectorAll(`input[name="${q}"]`)) {
+          r.checked = (r.value === d[q]);
+        }
+      }
+
+      // Render answers block
+      const out = [];
+      for (const q of ['q1','q2','q3','q4']) {
+        out.push(`${q}: ${d[q] || '(not picked)'}`);
+      }
+      document.getElementById('answers').textContent = out.join('\n');
+    }
+
+    document.querySelectorAll('input[type="radio"]').forEach((r) => {
+      r.addEventListener('change', () => {
+        const d = load();
+        d[r.name] = r.value;
+        save(d);
+        render();
+      });
+    });
+
+    document.getElementById('reset').addEventListener('click', () => {
+      localStorage.removeItem(STORAGE_KEY);
+      render();
+    });
+
+    render();
+  </script>
+</body>
+</html>
