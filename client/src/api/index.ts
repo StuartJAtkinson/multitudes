@@ -386,6 +386,19 @@ export async function getFacet(id: string): Promise<ApiResponse<import('../types
   return fetchApi<import('../types').Facet>(`/facets/${id}`);
 }
 
+export interface FacetOverlapFacet {
+  id: string;
+  name: string;
+  entityCount: number;
+}
+export interface FacetOverlap {
+  facets: FacetOverlapFacet[];
+  matrix: number[][];
+}
+export async function getFacetOverlap(): Promise<ApiResponse<FacetOverlap>> {
+  return fetchApi<FacetOverlap>('/facets/overlap');
+}
+
 export async function createFacet(input: import('../types').CreateFacetInput): Promise<ApiResponse<import('../types').Facet>> {
   return fetchApi<import('../types').Facet>('/facets', {
     method: 'POST',

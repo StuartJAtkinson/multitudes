@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { ref, computed, onMounted, onUnmounted, watch } from 'vue';
 import { useFacets } from '../composables/useFacets';
-import { exportFacetJson, exportFacetHtml } from '../api';
+import { exportFacetJson, exportFacetHtml, getFacetOverlap, type FacetOverlap } from '../api';
 import type { Facet, Entity, UnassignedEntity } from '../types';
 import ItemsTable from './ItemsTable.vue';
 
@@ -33,11 +33,37 @@ const {
   showToast,
 } = useFacets();
 
-// selection: 'unassigned' | 'all-items' | facet id
+// selection: 'unassigned' | 'all-items' | 'overlap' | facet id
 const selected = ref<string>('unassigned');
 const showNewFacetForm = ref(false);
 const newFacetName = ref('');
 const newFacetEntityIds = ref<Set<string>>(new Set());
+
+const overlap = ref<FacetOverlap | null>(null);
+const overlapLoading = ref(false);
+
+async function refreshOverlap(): Promise<void> {
+  overlapLoading.value = true;
+  try {
+    const r = await getFacetOverlap();
+    overlap.value = r.data ?? null;
+  } finally {
+    overlapLoading.value = false;
+  }
+}
+
+const maxOverlap = computed(() => {
+  if (!overlap.value) return 0;
+  let m = 0;
+  for (const row of overlap.value.matrix) for (const v of row) if (v > m) m = v;
+  return m;
+});
+
+function overlapIntensity(value: number, max: number): number {
+  if (max <= 0 || value === 0) return 0;
+  // Sqrt scale so small overlaps (1-2) are still visible against large ones.
+  return Math.sqrt(value / max);
+}
 
 onMounted(refreshAll);
 
@@ -54,13 +80,15 @@ onUnmounted(() => window.removeEventListener('multitudes:data-changed', onDataCh
 // comes from the facet row (entityCount) so we don't need to load every
 // facet's full list up front.
 watch(selected, (id) => {
-  if (id !== 'unassigned' && id !== 'all-items' && !facetEntities.value[id]) {
+  if (id === 'overlap') refreshOverlap();
+  else if (id !== 'unassigned' && id !== 'all-items' && !facetEntities.value[id]) {
     fetchFacetEntities(id);
   }
 });
 
-const selectedIsFacet = computed(() => selected.value !== 'unassigned' && selected.value !== 'all-items');
+const selectedIsFacet = computed(() => selected.value !== 'unassigned' && selected.value !== 'all-items' && selected.value !== 'overlap');
 const selectedIsAllItems = computed(() => selected.value === 'all-items');
+const selectedIsOverlap = computed(() => selected.value === 'overlap');
 const selectedFacet = computed<Facet | null>(() => {
   if (selected.value === 'unassigned' || selected.value === 'all-items') return null;
   return facets.value.find(f => f.id === selected.value) ?? null;
@@ -289,6 +317,12 @@ function entityName(id: string): string {
         >
           <span class="facet-name">All items</span>
         </li>
+        <li
+          :class="{ selected: selected === 'overlap' }"
+          @click="selected = 'overlap'"
+        >
+          <span class="facet-name">Overlaps</span>
+        </li>
       </ul>
 
       <div class="sidebar-actions">
@@ -315,10 +349,52 @@ function entityName(id: string): string {
         <h1>
           <template v-if="selectedFacet">{{ selectedFacet.name }}</template>
           <template v-else-if="selectedIsAllItems">All items</template>
+          <template v-else-if="selectedIsOverlap">Facet overlaps</template>
           <template v-else>Unassigned</template>
         </h1>
-        <span v-if="!selectedIsAllItems" class="entity-count">{{ selectedEntities.length }} entities</span>
+        <span v-if="!selectedIsAllItems && !selectedIsOverlap" class="entity-count">{{ selectedEntities.length }} entities</span>
       </header>
+
+      <section v-if="selectedIsOverlap" class="overlap-panel">
+        <p class="muted">
+          Shared primaryHost values between two facets' entities. A non-zero
+          cell means both facets touch the same online territory — usually a
+          hint one of them should be merged into the other.
+        </p>
+        <div v-if="overlapLoading" class="overlap-status">Loading…</div>
+        <div v-else-if="!overlap || overlap.facets.length === 0" class="overlap-status">
+          No facets yet.
+        </div>
+        <div v-else-if="overlap.facets.length < 2" class="overlap-status">
+          Need at least two facets to compare.
+        </div>
+        <div v-else class="overlap-grid-wrap">
+          <table class="overlap-grid">
+            <thead>
+              <tr>
+                <th></th>
+                <th v-for="f in overlap.facets" :key="f.id" :title="`${f.name} (${f.entityCount} entities)`">
+                  {{ f.name }}
+                </th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr v-for="(row, i) in overlap.matrix" :key="i">
+                <th :title="`${overlap.facets[i]!.name} (${overlap.facets[i]!.entityCount} entities)`">
+                  {{ overlap.facets[i]!.name }}
+                </th>
+                <td
+                  v-for="(v, j) in row"
+                  :key="j"
+                  :class="['overlap-cell', i === j ? 'diag' : '']"
+                  :style="i === j ? undefined : { backgroundColor: v === 0 ? 'transparent' : `rgba(220, 38, 38, ${0.15 + 0.85 * overlapIntensity(v, maxOverlap)})` }"
+                  :title="`${overlap.facets[i]!.name} × ${overlap.facets[j]!.name}: ${v} shared host${v === 1 ? '' : 's'}`"
+                >{{ v > 0 ? v : '' }}</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
 
       <div v-if="!selectedIsAllItems && suggestions && suggestions.facets.length === 0 && suggestions.dedupe.length === 0" class="suggestions-panel empty-suggestions">
         <header class="suggestions-header">
@@ -906,4 +982,45 @@ function entityName(id: string): string {
   cursor: pointer;
 }
 .btn-secondary:hover { background: #f1f3f5; }
+
+.overlap-panel { padding: 16px 24px; }
+.overlap-panel .muted { color: var(--color-faint); margin: 0 0 16px; max-width: 720px; }
+.overlap-status {
+  padding: 32px;
+  text-align: center;
+  color: var(--color-faint);
+  background: var(--color-surface);
+  border: 1px dashed var(--color-rule);
+  border-radius: 8px;
+}
+.overlap-grid-wrap { overflow-x: auto; }
+.overlap-grid {
+  border-collapse: collapse;
+  font-size: 0.8125rem;
+}
+.overlap-grid th, .overlap-grid td.overlap-cell {
+  padding: 6px 10px;
+  border: 1px solid var(--color-rule);
+  text-align: center;
+  min-width: 56px;
+  font-weight: 500;
+  background: var(--color-surface-raised);
+}
+.overlap-grid th {
+  background: var(--color-surface);
+  color: var(--color-faint);
+  text-align: left;
+  white-space: nowrap;
+  font-weight: 500;
+  position: sticky;
+  top: 0;
+}
+.overlap-grid thead th:first-child { left: 0; z-index: 1; }
+.overlap-grid tbody th {
+  position: sticky;
+  left: 0;
+  z-index: 1;
+}
+.overlap-cell.diag { color: var(--color-faint); background: var(--color-surface) !important; }
+.overlap-cell:not(.diag) { color: #7f1d1d; }
 </style>

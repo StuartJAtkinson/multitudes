@@ -615,4 +615,60 @@ router.post('/merge', async (req, res) => {
   }
 });
 
+// GET /api/facets/overlap — pairwise facet overlap matrix. Cell (i, j) =
+// count of distinct primaryHost values that entities in facet i AND facet j
+// both cover. A non-zero diagonal-free cell is a "these two facets touch
+// the same online territory" signal — usually a hint the user split one
+// facet too finely. matrix[i][j] = 0 for i === j (no self-overlap).
+router.get('/overlap', async (_req, res) => {
+  try {
+    const facetsRes = await query(
+      `SELECT f.id, f.name, COALESCE(c.cnt, 0)::int AS "entityCount"
+       FROM facets f
+       LEFT JOIN (
+         SELECT facet_id, COUNT(*)::int AS cnt
+         FROM entities WHERE facet_id IS NOT NULL
+         GROUP BY facet_id
+       ) c ON c.facet_id = f.id
+       ORDER BY f.name`
+    );
+    const facets = facetsRes.rows;
+
+    // For each facet, the set of hosts its entities cover.
+    const hostsRes = await query<{ facet_id: string; primary_host: string }>(
+      `SELECT facet_id, primary_host
+       FROM entities
+       WHERE facet_id IS NOT NULL AND primary_host IS NOT NULL AND primary_host <> ''
+       ORDER BY facet_id, primary_host`
+    );
+    const hostsByFacet = new Map<string, Set<string>>();
+    for (const r of hostsRes.rows) {
+      const set = hostsByFacet.get(r.facet_id) ?? new Set<string>();
+      set.add(r.primary_host);
+      hostsByFacet.set(r.facet_id, set);
+    }
+
+    const n = facets.length;
+    const matrix: number[][] = Array.from({ length: n }, () => new Array<number>(n).fill(0));
+    for (let i = 0; i < n; i++) {
+      const a = hostsByFacet.get(facets[i]!.id) ?? new Set();
+      for (let j = i + 1; j < n; j++) {
+        const b = hostsByFacet.get(facets[j]!.id) ?? new Set();
+        // Smallest side first so the inner loop is cheap on real workloads
+        // (most facets have <100 hosts).
+        const [small, big] = a.size < b.size ? [a, b] : [b, a];
+        let shared = 0;
+        for (const h of small) if (big.has(h)) shared++;
+        matrix[i]![j] = shared;
+        matrix[j]![i] = shared;
+      }
+    }
+
+    res.json({ facets, matrix });
+  } catch (error) {
+    console.error('[facets] overlap failed:', error);
+    res.status(500).json({ error: 'Failed to compute facet overlap' });
+  }
+});
+
 export default router;
