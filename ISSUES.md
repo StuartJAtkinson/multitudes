@@ -15,6 +15,12 @@
 
 ## Open
 
+- [ ] **Scraper worker is single-threaded** — decided: opt in opportunistically. Take the parallelism already free in Playwright contexts rather than waiting on a queue-depth or run-duration trigger; no threshold to define. *(answered 2026-08-23)*
+- [ ] **Semantic colours are hardcoded across six call sites** — decided: introduce semantic tokens in `:root` (`--color-danger`/`-bg`, `--color-success`/`-bg`, `--color-warning`/`-bg`, `--color-info`/`-bg`) carrying the existing values, and convert all six situations (toast variants, danger borders, `.notice` text, status pills, dedupe-conf, kind-pill). Matches how the neutrals already work; one place to change the palette. *(answered 2026-08-23)*
+- [ ] **`kind-pill` and `dedupe-conf` share a palette by accident** — decided: fold both into the semantic tokens above rather than splitting or renaming them. Neither class keeps a private palette. *(answered 2026-08-23)*
+- [ ] **`SOURCE_META` per-source brand hex in the 3,500-row table** — decided: keep the brand colour everywhere, table included. Per-row recognisability is worth the extra hues; no token tiering, and the SetupView credential cards keep theirs too. *(answered 2026-08-23)*
+- [ ] **`.sidebar-header h2` is 1.25rem while other headings inherit** (`FacetsView.vue:605`) — decided: drift, not hierarchy. Drop the override so every h2 is one size; no `--font-size-h2` token needed. *(answered 2026-08-23)*
+
 ### Scraper (Phase 4 — Playwright-driven rich-identity scraper, MVP shipped 2026-08-16)
 
 - [ ] **Scraper worker is single-threaded** — paste 200 URLs, only one Chromium tab opens at a time. The queue is serialized. Multi-worker needs per-site browser contexts; punt until there's a backlog or the user explicitly opts in. *(found 2026-08-16)*
