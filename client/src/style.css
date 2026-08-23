@@ -20,12 +20,19 @@
   /* Accent + focus */
   --color-accent: #2563eb;
 
-  /* Semantic state colours (danger + success only — warning/info still
-     inline per Q1 = add-danger-only). */
+  /* Semantic state colours. Decided 2026-08-23: all four states are tokens,
+     the same way the neutrals already are, so the palette changes in one
+     place. Per-source BRAND colour is deliberately NOT here — see
+     ItemsTable's SOURCE_META, which stays per-connector on purpose. */
   --color-danger: #dc2626;
   --color-danger-bg: #fef2f2;
+  --color-danger-strong: #991b1b;
   --color-success: #166534;
   --color-success-bg: #dcfce7;
+  --color-warning: #92400e;
+  --color-warning-bg: #fef3c7;
+  --color-info: #1e40af;
+  --color-info-bg: #dbeafe;
 
   /* Scrollbar greys (unchanged; not part of the palette conflict) */
   --color-scrollbar-track: transparent;

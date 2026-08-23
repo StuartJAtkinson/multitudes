@@ -581,7 +581,10 @@ function entityName(id: string): string {
   z-index: 1000;
   box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
 }
-.toast.success { background: var(--color-success); color: var(--color-success-bg); }
+/* Both variants: solid semantic background, raised-surface text. Success
+   used to take its text from --color-success-bg (the pale tint), which is a
+   different colour source for the same control. */
+.toast.success { background: var(--color-success); color: var(--color-surface-raised); }
 .toast.error { background: var(--color-danger); color: var(--color-surface-raised); }
 .toast-enter-active, .toast-leave-active { transition: all 0.3s ease; }
 .toast-enter-from, .toast-leave-to { opacity: 0; transform: translateY(20px); }
@@ -801,8 +804,8 @@ function entityName(id: string): string {
   text-transform: uppercase;
   letter-spacing: 0.04em;
 }
-.dedupe-confidence.confidence-high     { background: #dcfce7; color: #166534; }
-.dedupe-confidence.confidence-medium   { background: #fef3c7; color: #92400e; }
+.dedupe-confidence.confidence-high     { background: var(--color-success-bg); color: var(--color-success); }
+.dedupe-confidence.confidence-medium   { background: var(--color-warning-bg); color: var(--color-warning); }
 .dedupe-confidence.confidence-wikidata { background: #ede9fe; color: #5b21b6; }
 .dedupe-rationale { font-size: 0.75rem; color: #475569; margin-top: 2px; }
 .dedupe-mergees { margin-top: 6px; display: flex; align-items: center; flex-wrap: wrap; gap: 4px; }
@@ -847,8 +850,8 @@ function entityName(id: string): string {
   background: var(--color-rule);
   color: var(--color-muted);
 }
-.kind-pill.person { background: #dbeafe; color: #1e40af; }
-.kind-pill.business { background: #fef3c7; color: #92400e; }
+.kind-pill.person { background: var(--color-info-bg); color: var(--color-info); }
+.kind-pill.business { background: var(--color-warning-bg); color: var(--color-warning); }
 .kind-pill.product { background: var(--color-success-bg); color: var(--color-success); }
 .kind-pill.media { background: #fce7f3; color: #9d174d; }
 

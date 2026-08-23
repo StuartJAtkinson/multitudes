@@ -76,7 +76,7 @@ onUnmounted(() => window.removeEventListener('multitudes:data-changed', onDataCh
   font-size: 0.875rem;
 }
 .drift-banner.muted {
-  background: #f8f8f8;
+  background: var(--color-surface);
   color: var(--color-faint);
   border-color: var(--color-rule);
   font-style: italic;

@@ -160,9 +160,22 @@ router.get('/sites/:id/observations', async (req, res) => {
   res.json(r.rows);
 });
 
-// Worker loop — module-level singleton. Polls the in-memory queue every
-// 500ms while empty, runs each site through login + crawl + status update.
-void (async function worker() {
+// How many sites crawl at once. The persistent Chromium context already
+// supports multiple pages, and crawlSite() opens its own — so this costs
+// nothing but a number. Decided 2026-08-23: take the parallelism that is
+// already free rather than waiting on a backlog threshold to define itself.
+// Kept small on purpose: each worker drives a VISIBLE window the user may
+// have to log into, and every site is throttled independently anyway.
+const SCRAPER_CONCURRENCY = Math.max(
+  1,
+  Number(process.env.SCRAPER_CONCURRENCY ?? 3) || 3
+);
+
+// Worker pool — module-level singleton. Each worker polls the shared
+// in-memory queue every 500ms while empty, then runs one site through
+// login + crawl + status update. `claim()` is atomic by virtue of the
+// single-threaded event loop, so no lock is needed.
+void (async function workerPool() {
   // Startup recovery: anything left mid-flight from a previous run gets
   // re-queued. Without this, a server restart with a 'crawling' or
   // 'needs_login' row would deadlock forever.
@@ -173,7 +186,8 @@ void (async function worker() {
     for (const row of r.rows) enqueue(row.id);
   });
 
-  while (true) {
+  async function worker() {
+   while (true) {
     const id = claim();
     if (!id) {
       await new Promise((r) => setTimeout(r, 500));
@@ -212,7 +226,12 @@ void (async function worker() {
     } finally {
       release();
     }
+   }
   }
+
+  await Promise.all(
+    Array.from({ length: SCRAPER_CONCURRENCY }, () => worker())
+  );
 })();
 
 export default router;
