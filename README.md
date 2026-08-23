@@ -138,3 +138,9 @@ Each connector decides kind at write time. Legacy rows from the pre-Setup import
 | Browser inspector (deferred M003) | ⏸ later |
 
 See `ISSUES.md` for the open items and `.gsd/REQUIREMENTS.md` for the full capability contract.
+
+## MCP
+
+No MCP server yet. [MCP.md](MCP.md) specs the one this repo should have — the
+tools, the route or module behind each, and what deliberately stays out of an
+agent's reach.
