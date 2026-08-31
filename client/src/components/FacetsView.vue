@@ -704,18 +704,18 @@ function entityName(id: string): string {
   transition: background 0.2s;
 }
 .btn-suggest:hover:not(:disabled) { background: #333; }
-.btn-suggest:disabled { background: #adb5bd; cursor: not-allowed; }
+.btn-suggest:disabled { background: var(--color-faint); cursor: not-allowed; }
 .suggest-hint {
   font-size: 0.75rem;
   color: var(--color-faint);
   margin: 8px 0 0;
   line-height: 1.3;
 }
-.suggest-hint.subtle { color: #adb5bd; }
+.suggest-hint.subtle { color: var(--color-faint); }
 .suggest-hint code {
   font-family: ui-monospace, SFMono-Regular, monospace;
   font-size: 0.7rem;
-  background: #f1f3f5;
+  background: var(--color-surface);
   padding: 0 4px;
   border-radius: 3px;
 }
@@ -774,7 +774,7 @@ function entityName(id: string): string {
 }
 .entity-chip.more { background: transparent; color: var(--color-faint); }
 .suggestion-actions { margin-top: 8px; display: flex; gap: 6px; }
-.suggestions-panel.empty-suggestions { background: #f1f3f5; border-color: #dee2e6; }
+.suggestions-panel.empty-suggestions { background: var(--color-surface); border-color: var(--color-rule); }
 .empty-suggestions-msg { font-size: 0.8125rem; color: var(--color-muted); margin: 4px 0 0; line-height: 1.4; }
 .empty-suggestions-msg code { font-family: ui-monospace, SFMono-Regular, monospace; font-size: 0.75rem; background: var(--color-rule); padding: 0 4px; border-radius: 3px; }
 
@@ -829,7 +829,7 @@ function entityName(id: string): string {
 .entity-table th, .entity-table td {
   text-align: left;
   padding: 8px 12px;
-  border-bottom: 1px solid #f1f3f5;
+  border-bottom: 1px solid var(--color-rule);
   font-size: 0.875rem;
 }
 .entity-table th {
@@ -913,7 +913,7 @@ function entityName(id: string): string {
 .email-value {
   align-self: flex-start;
   padding: 4px 8px;
-  background: #f1f3f5;
+  background: var(--color-surface);
   border-radius: 4px;
   font-size: 0.8125rem;
   color: var(--color-muted);
@@ -936,7 +936,7 @@ function entityName(id: string): string {
 }
 .pill:hover { background: var(--color-rule); }
 .pill.needed { background: var(--color-success-bg); color: var(--color-success); border-color: #bbf7d0; }
-.pill.unnecessary { background: #f1f3f5; color: #94a3b8; border-color: #e2e8f0; text-decoration: line-through; }
+.pill.unnecessary { background: var(--color-surface); color: #94a3b8; border-color: #e2e8f0; text-decoration: line-through; }
 .settings-hint {
   margin: 4px 0 0;
   font-size: 0.7rem;
@@ -946,7 +946,7 @@ function entityName(id: string): string {
 .settings-hint code {
   font-family: ui-monospace, SFMono-Regular, monospace;
   font-size: 0.6875rem;
-  background: #f1f3f5;
+  background: var(--color-surface);
   padding: 1px 4px;
   border-radius: 3px;
 }
@@ -980,7 +980,7 @@ function entityName(id: string): string {
   font-size: 0.8125rem;
   cursor: pointer;
 }
-.btn-secondary:hover { background: #f1f3f5; }
+.btn-secondary:hover { background: var(--color-surface); }
 
 .overlap-panel { padding: 16px 24px; }
 .overlap-panel .muted { color: var(--color-faint); margin: 0 0 16px; max-width: 720px; }
