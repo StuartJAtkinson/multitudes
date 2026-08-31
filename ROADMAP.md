@@ -35,7 +35,7 @@ is mechanical.
   - [x] DOM-tree extraction layer (parse saved HTML for follow/saved lists)
   - [x] Identity observations table (where "Spotify follow #42 = ambient" lands)
   - [x] Per-site depth override UI (schema supports 1-3, UI hard-codes default)
-- [ ] Importers: Pocket, Wallabag, OPML/RSS (blogs, podcasts, YouTube channels)
+- [x] Importers: Pocket, Wallabag, OPML/RSS (blogs, podcasts, YouTube channels)
 - [ ] Visualise facet overlaps
 
 *Phase 2 footnote:* embedding-based clustering (the cosine-upgrade from
