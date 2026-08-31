@@ -703,7 +703,7 @@ function entityName(id: string): string {
   cursor: pointer;
   transition: background 0.2s;
 }
-.btn-suggest:hover:not(:disabled) { background: #333; }
+.btn-suggest:hover:not(:disabled) { background: var(--color-ink-hover); }
 .btn-suggest:disabled { background: var(--color-faint); cursor: not-allowed; }
 .suggest-hint {
   font-size: 0.75rem;
