@@ -16,6 +16,7 @@ import type { IdentityObservation } from '../api';
 
 const urlText = ref('');
 const hintColumn = ref(false);
+const addDepth = ref(3);
 const sites = ref<ScraperSite[]>([]);
 const expandedId = ref<string | null>(null);
 const pages = ref<Record<string, ScraperPage[]>>({});
@@ -42,7 +43,7 @@ async function addUrls(): Promise<void> {
           return { url, hint: hint || undefined };
         })
       : lines.map((url) => ({ url }));
-    const r = await addScraperSites(sites_input);
+    const r = await addScraperSites(sites_input.map((s) => ({ ...s, depth: addDepth.value })));
     if (r.data) {
       urlText.value = '';
       await refresh();
@@ -103,7 +104,8 @@ onMounted(refresh);
       <p class="muted">
         Paste one URL per line. Toggle <em>hint column</em> to tag each with
         a category in <code>url | hint</code> form. The worker opens each in
-        a persistent browser, waits for you to log in, then crawls depth-3.
+        a persistent browser, waits for you to log in, then crawls to the
+        chosen depth.
       </p>
       <textarea
         v-model="urlText"
@@ -114,6 +116,14 @@ onMounted(refresh);
       <div class="add-actions">
         <label class="hint-toggle">
           <input type="checkbox" v-model="hintColumn" /> Hint column after URL
+        </label>
+        <label class="depth-toggle">
+          Depth
+          <select v-model.number="addDepth" class="depth-select">
+            <option :value="1">d1</option>
+            <option :value="2">d2</option>
+            <option :value="3">d3</option>
+          </select>
         </label>
         <button
           class="btn-primary"
@@ -252,6 +262,7 @@ textarea {
   margin-top: 10px;
 }
 .hint-toggle { font-size: 0.875rem; color: var(--color-faint); }
+.depth-toggle { font-size: 0.875rem; color: var(--color-faint); display: flex; align-items: center; gap: 6px; }
 .btn-primary {
   background: var(--color-ink);
   color: var(--color-surface-raised);
