@@ -135,7 +135,7 @@ Each connector decides kind at write time. Legacy rows from the pre-Setup import
 | Per-facet platform-need tracking (`facets.channels` + `apps` editor) | ✅ done |
 | Per-facet provisioning dossier export (JSON + HTML) | ✅ done |
 | Automated OAuth provisioning per platform (consumes the dossier) | ⏸ later |
-| Browser inspector (deferred M003) | ⏸ later |
+| Rich-identity scraper (Playwright, persistent Chromium; DOM-tree extraction → `identity_observations`) | ✅ MVP done |
 
 See `ISSUES.md` for the open items and `.gsd/REQUIREMENTS.md` for the full capability contract.
 
