@@ -281,7 +281,7 @@ textarea {
 .site-status {
   font-size: 0.6875rem;
   padding: 2px 8px;
-  border-radius: 4px;
+  border-radius: 999px;
   text-transform: uppercase;
   letter-spacing: 0.04em;
   background: var(--color-surface);

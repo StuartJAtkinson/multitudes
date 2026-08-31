@@ -800,7 +800,7 @@ function entityName(id: string): string {
 .dedupe-confidence {
   font-size: 0.6875rem;
   padding: 1px 6px;
-  border-radius: 8px;
+  border-radius: 999px;
   text-transform: uppercase;
   letter-spacing: 0.04em;
 }
@@ -845,7 +845,7 @@ function entityName(id: string): string {
 .kind-pill {
   display: inline-block;
   padding: 2px 8px;
-  border-radius: 10px;
+  border-radius: 999px;
   font-size: 0.75rem;
   background: var(--color-rule);
   color: var(--color-muted);
