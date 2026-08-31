@@ -1,6 +1,12 @@
 <script setup lang="ts">
 import { ref, onMounted, onUnmounted } from 'vue';
 import { getDriftRecent, getDrift, type DriftSourceSummary, type DriftRecord } from '../api';
+import { SOURCE_META } from '../sourceMeta';
+import type { SourceType } from '../types';
+
+function sourceLabel(sourceType: string): string {
+  return SOURCE_META[sourceType as SourceType]?.label ?? sourceType;
+}
 
 interface SourceState extends DriftSourceSummary {
   expanded: boolean;
@@ -51,7 +57,7 @@ onUnmounted(() => window.removeEventListener('multitudes:data-changed', onDataCh
     class="notice drift-banner"
   >
     <div class="drift-summary">
-      <strong>{{ s.source_type }}</strong>:
+      <strong>{{ sourceLabel(s.source_type) }}</strong>:
       {{ s.removed }} {{ s.removed === 1 ? 'item' : 'items' }} no longer upstream
       <button class="link" @click="toggle(s)">{{ s.expanded ? 'hide' : 'show' }}</button>
     </div>
