@@ -17,6 +17,9 @@ A personal homelab tool that ingests digital footprint — favourites, bookmarks
    - Reddit (subscribed subreddits + saved posts)
    - X / Twitter (following + bookmarks + likes)
    - Spotify (followed artists + liked tracks + saved podcasts)
+   - Pocket (CSV export)
+   - Wallabag (JSON export)
+   - OPML/RSS subscriptions (blogs, podcasts, YouTube channel feeds)
 2. **Models** each external thing once across all its platform appearances (a band on github + youtube + bandcamp is one entity).
 3. **Suggests** a facet assignment per entity via heuristic clustering + LLM refinement, with your named facets as anchors.
 4. **Tracks** per-facet platform needs (e.g. academic facet doesn't need Instagram; business facet doesn't need ResearchGate) so the eventual account-split is pre-planned.
@@ -136,6 +139,7 @@ Each connector decides kind at write time. Legacy rows from the pre-Setup import
 | Per-facet provisioning dossier export (JSON + HTML) | ✅ done |
 | Automated OAuth provisioning per platform (consumes the dossier) | ⏸ later |
 | Rich-identity scraper (Playwright, persistent Chromium; DOM-tree extraction → `identity_observations`) | ✅ MVP done |
+| Importers: Pocket, Wallabag, OPML/RSS (blogs, podcasts, YouTube channels) | ✅ done |
 
 See `ISSUES.md` for the open items and `.gsd/REQUIREMENTS.md` for the full capability contract.
 
