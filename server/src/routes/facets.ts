@@ -634,12 +634,25 @@ router.get('/overlap', async (_req, res) => {
     );
     const facets = facetsRes.rows;
 
-    // For each facet, the set of hosts its entities cover.
+    // For each facet, the set of hosts its entities cover. `primary_host`
+    // only exists on the v_unassigned_entities view (and only for
+    // facet_id IS NULL rows) — entities itself has no such column, so it's
+    // computed inline here the same way the view does it, for facet-bound
+    // entities instead.
     const hostsRes = await query<{ facet_id: string; primary_host: string }>(
-      `SELECT facet_id, primary_host
-       FROM entities
-       WHERE facet_id IS NOT NULL AND primary_host IS NOT NULL AND primary_host <> ''
-       ORDER BY facet_id, primary_host`
+      `SELECT e.facet_id, h.host AS primary_host
+       FROM entities e
+       JOIN LATERAL (
+         SELECT split_part(regexp_replace(url, '^https?://(www\\.)?', ''), '/', 1) AS host,
+                COUNT(*) AS c
+         FROM items
+         WHERE entity_id = e.id
+         GROUP BY host
+         ORDER BY c DESC
+         LIMIT 1
+       ) h ON true
+       WHERE e.facet_id IS NOT NULL AND h.host IS NOT NULL AND h.host <> ''
+       ORDER BY e.facet_id, h.host`
     );
     const hostsByFacet = new Map<string, Set<string>>();
     for (const r of hostsRes.rows) {
