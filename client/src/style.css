@@ -42,6 +42,11 @@
   --color-scrollbar-track: transparent;
   --color-scrollbar-thumb: #d1d5db;
   --color-scrollbar-thumb-hover: #9ca3af;
+
+  /* .notice's border colour, named so anything that needs to match it
+     (e.g. SetupCard's .diagnose-panel code) references this instead of
+     repeating the literal. */
+  --color-notice-border: #fed7aa;
 }
 
 /* Canonical primary button — one class, one radius. FacetsView/ScraperView
@@ -64,7 +69,7 @@
    Text colour lives here too so consumers don't have to override it. */
 .notice {
   background: #fff7ed;
-  border: 1px solid #fed7aa;
+  border: 1px solid var(--color-notice-border);
   border-radius: 8px;
   padding: 10px 16px;
   color: #7c2d12;

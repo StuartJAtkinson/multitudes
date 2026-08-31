@@ -423,7 +423,7 @@ function lastImportLabel(): string | null {
   background: var(--color-surface-raised);
   padding: 1px 4px;
   border-radius: 3px;
-  border: 1px solid #fed7aa;
+  border: 1px solid var(--color-notice-border);
 }
 
 .token-fallback {
