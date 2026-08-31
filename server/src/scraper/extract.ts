@@ -18,48 +18,66 @@ export interface RawObservation {
   raw: Record<string, unknown>;
 }
 
+export interface RawAnchor {
+  href: string;
+  text: string;
+  parentTag: string;
+  grandparentTag: string;
+  className: string;
+}
+
+// Pure grouping step, kept outside the browser-side $$eval callback so it's
+// testable in Node: groups anchors by (parent,grandparent,class) shape —
+// anchors under similar DOM neighbourhoods are likely list items — drops
+// groups too small to be a "list", then dedups by (href,text).
+export function groupIntoObservations(anchors: RawAnchor[]): RawObservation[] {
+  const byShape = new Map<string, RawAnchor[]>();
+  for (const a of anchors) {
+    const key = `${a.parentTag}|${a.grandparentTag}|${a.className}`;
+    const list = byShape.get(key) ?? [];
+    list.push(a);
+    byShape.set(key, list);
+  }
+  const out: RawAnchor[] = [];
+  for (const list of byShape.values()) {
+    if (list.length < 3) continue;               // singletons + pairs aren't "lists"
+    for (const a of list) {
+      if (a.text.length < 2) continue;
+      out.push(a);
+    }
+  }
+  const seen = new Set<string>();
+  const deduped = out.filter((o) => {
+    const k = `${o.href}::${o.text}`;
+    if (seen.has(k)) return false;
+    seen.add(k);
+    return true;
+  });
+  return deduped.map((a) => ({
+    kind: 'follow' as const,
+    label: `Followed: ${a.text}`,
+    target_url: a.href,
+    target_name: a.text,
+    weight: 1.0,
+    raw: { href: a.href, text: a.text },
+  }));
+}
+
 // Generic heuristic: walk the DOM, find groups of <a> elements that share
 // a parent container shape, extract name + URL from each.
 export async function genericListWalker(page: Page): Promise<RawObservation[]> {
-  return page.$$eval('a[href]', (anchors: { href: string; textContent: string | null; className: string; parentElement: { tagName: string; parentElement: { tagName: string } | null } | null }[]) => {
-    // group anchors by their (grandparent,parent) shape — anchors under
-    // similar DOM neighbourhoods are likely list items.
-    const byShape = new Map<string, typeof anchors>();
-    for (const a of anchors) {
-      const p = a.parentElement;
-      const gp = p?.parentElement;
-      const key = `${p?.tagName ?? ''}|${gp?.tagName ?? ''}|${a.className}`;
-      const list = byShape.get(key) ?? [];
-      list.push(a);
-      byShape.set(key, list);
-    }
-    const out: { href: string; text: string }[] = [];
-    for (const list of byShape.values()) {
-      if (list.length < 3) continue;            // singletons + pairs aren't "lists"
-      for (const a of list) {
-        const text = (a.textContent ?? '').trim().slice(0, 200);
-        if (text.length < 2) continue;
-        out.push({ href: a.href, text });
-      }
-    }
-    // Dedup by (href, text)
-    const seen = new Set<string>();
-    return out.filter((o) => {
-      const k = `${o.href}::${o.text}`;
-      if (seen.has(k)) return false;
-      seen.add(k);
-      return true;
-    });
-  }).then((items) =>
-    items.map((i) => ({
-      kind: 'follow' as const,
-      label: `Followed: ${i.text}`,
-      target_url: i.href,
-      target_name: i.text,
-      weight: 1.0,
-      raw: { href: i.href, text: i.text },
-    }))
+  const anchors = await page.$$eval(
+    'a[href]',
+    (els: { href: string; textContent: string | null; className: string; parentElement: { tagName: string; parentElement: { tagName: string } | null } | null }[]) =>
+      els.map((a) => ({
+        href: a.href,
+        text: (a.textContent ?? '').trim().slice(0, 200),
+        parentTag: a.parentElement?.tagName ?? '',
+        grandparentTag: a.parentElement?.parentElement?.tagName ?? '',
+        className: a.className,
+      }))
   );
+  return groupIntoObservations(anchors);
 }
 
 // Write observations for a single page. Best-effort: a DB hiccup logs but
