@@ -1,9 +1,8 @@
 /* Global styles for Multitudes */
 
 /* Design tokens — single source of truth for color, surface, type.
-   Ponytail: every component hardcoded these values; consolidating now
-   so adding a theme = swap a single file. Migrate App.vue + SetupCard +
-   SetupView off Bootstrap greys and onto these tokens in one follow-up. */
+   Ponytail: every component hardcoded these values; consolidating here
+   so adding a theme = swap a single file. */
 :root {
   /* Ink (text) */
   --color-ink: #1a1a1a;
