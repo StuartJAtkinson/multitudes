@@ -36,7 +36,7 @@ is mechanical.
   - [x] Identity observations table (where "Spotify follow #42 = ambient" lands)
   - [x] Per-site depth override UI (schema supports 1-3, UI hard-codes default)
 - [x] Importers: Pocket, Wallabag, OPML/RSS (blogs, podcasts, YouTube channels)
-- [ ] Visualise facet overlaps
+- [x] Visualise facet overlaps
 
 *Phase 2 footnote:* embedding-based clustering (the cosine-upgrade from
 token-overlap union-find) shipped on 2026-07-27 via FEATURE-MATRIX §B —
