@@ -230,12 +230,12 @@ function fmtDate(d: Date | string) {
 }
 
 .item-link {
-  color: #1d4ed8;
+  color: var(--color-accent);
   text-decoration: none;
   border-bottom: 1px dotted transparent;
 }
 .item-link:hover {
-  border-bottom-color: #1d4ed8;
+  border-bottom-color: var(--color-accent);
 }
 
 .desc-cell {
