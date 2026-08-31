@@ -28,6 +28,7 @@
      place. Per-source BRAND colour is deliberately NOT here — see
      ItemsTable's SOURCE_META, which stays per-connector on purpose. */
   --color-danger: #dc2626;
+  --color-danger-rgb: 220, 38, 38; /* same colour as --color-danger, as r,g,b for rgba() alpha blends */
   --color-danger-bg: #fef2f2;
   --color-danger-strong: #991b1b;
   --color-success: #166534;

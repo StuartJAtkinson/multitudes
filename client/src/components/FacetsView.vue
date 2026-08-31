@@ -387,7 +387,7 @@ function entityName(id: string): string {
                   v-for="(v, j) in row"
                   :key="j"
                   :class="['overlap-cell', i === j ? 'diag' : '']"
-                  :style="i === j ? undefined : { backgroundColor: v === 0 ? 'transparent' : `rgba(220, 38, 38, ${0.15 + 0.85 * overlapIntensity(v, maxOverlap)})` }"
+                  :style="i === j ? undefined : { backgroundColor: v === 0 ? 'transparent' : `rgba(var(--color-danger-rgb), ${0.15 + 0.85 * overlapIntensity(v, maxOverlap)})` }"
                   :title="`${overlap.facets[i]!.name} × ${overlap.facets[j]!.name}: ${v} shared host${v === 1 ? '' : 's'}`"
                 >{{ v > 0 ? v : '' }}</td>
               </tr>
