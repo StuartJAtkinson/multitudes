@@ -62,6 +62,17 @@
 .btn-primary:hover:not(:disabled) { background: var(--color-ink-hover); }
 .btn-primary:disabled { background: var(--color-faint); cursor: not-allowed; }
 
+/* Canonical secondary button — same treatment everywhere it's used. */
+.btn-secondary {
+  padding: 6px 12px;
+  background: var(--color-surface-raised);
+  border: 1px solid var(--color-rule);
+  border-radius: 6px;
+  font-size: 0.8125rem;
+  cursor: pointer;
+}
+.btn-secondary:hover { background: var(--color-surface); }
+
 /* Canonical notice/warning panel — single class for DriftBanner,
    SetupCard `.diagnose-panel`, FacetsView `.suggestions-panel`.
    Ponytail: three near-identical treatments existed; one class fixes it.

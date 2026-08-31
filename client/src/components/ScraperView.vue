@@ -333,17 +333,6 @@ textarea {
   align-items: center;
   gap: 12px;
 }
-.btn-secondary {
-  background: transparent;
-  border: 1px solid var(--color-rule);
-  color: var(--color-ink);
-  border-radius: 6px;
-  padding: 4px 12px;
-  font-size: 0.8125rem;
-  cursor: pointer;
-}
-.btn-secondary:hover { background: var(--color-surface); }
-
 .observations {
   margin-top: 12px;
   padding-top: 12px;

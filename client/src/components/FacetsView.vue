@@ -972,16 +972,6 @@ function entityName(id: string): string {
   padding: 6px 12px;
   font-size: 0.8125rem;
 }
-.btn-secondary {
-  padding: 6px 12px;
-  background: var(--color-surface-raised);
-  border: 1px solid var(--color-rule);
-  border-radius: 6px;
-  font-size: 0.8125rem;
-  cursor: pointer;
-}
-.btn-secondary:hover { background: var(--color-surface); }
-
 .overlap-panel { padding: 16px 24px; }
 .overlap-panel .muted { color: var(--color-faint); margin: 0 0 16px; max-width: 720px; }
 .overlap-status {
