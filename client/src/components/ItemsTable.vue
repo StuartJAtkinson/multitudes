@@ -16,6 +16,10 @@ const SOURCE_META: Record<SourceType, { label: string; bg: string; fg: string }>
   reddit_subreddit:      { label: 'Reddit',     bg: '#fee2e2', fg: '#b91c1c' },
   x_follow:              { label: 'X',          bg: '#0f172a', fg: '#ffffff' },
   spotify_artist:        { label: 'Spotify',    bg: '#dcfce7', fg: '#15803d' },
+  pocket_save:           { label: 'Pocket',     bg: '#fee2e2', fg: '#d63a2e' },
+  wallabag_entry:        { label: 'Wallabag',   bg: '#dcfce7', fg: '#2c7a3f' },
+  wallabag_star:         { label: 'Wallabag ★', bg: '#fef3c7', fg: '#b45309' },
+  opml_subscription:     { label: 'RSS/OPML',   bg: '#fed7aa', fg: '#9a3412' },
   manual:                { label: 'Manual',     bg: '#f3f4f6', fg: '#374151' },
 };
 

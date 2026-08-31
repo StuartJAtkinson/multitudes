@@ -11,6 +11,10 @@ export type SourceType =
   | 'reddit_subreddit'
   | 'x_follow'
   | 'spotify_artist'
+  | 'pocket_save'
+  | 'wallabag_entry'
+  | 'wallabag_star'
+  | 'opml_subscription'
   | 'manual';
 
 // Item model from backend
