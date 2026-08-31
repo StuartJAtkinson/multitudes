@@ -80,6 +80,29 @@ export async function genericListWalker(page: Page): Promise<RawObservation[]> {
   return groupIntoObservations(anchors);
 }
 
+// Pure statement-building step, kept outside persistObservations so it's
+// testable without a DB: one 8-column placeholder group per observation,
+// with $N indices kept in lockstep with the flattened values array.
+export function buildObservationsInsert(
+  pageId: string,
+  siteId: string,
+  observations: RawObservation[],
+): { sql: string; values: unknown[] } {
+  const values: unknown[] = [];
+  const placeholders: string[] = [];
+  for (const o of observations) {
+    const i = values.length;
+    placeholders.push(`($${i + 1},$${i + 2},$${i + 3},$${i + 4},$${i + 5},$${i + 6},$${i + 7},$${i + 8})`);
+    values.push(pageId, siteId, o.kind, o.label, o.target_url, o.target_name, o.weight, JSON.stringify(o.raw));
+  }
+  return {
+    sql: `INSERT INTO identity_observations
+       (scraper_page_id, scraper_site_id, kind, label, target_url, target_name, weight, raw)
+     VALUES ${placeholders.join(',')}`,
+    values,
+  };
+}
+
 // Write observations for a single page. Best-effort: a DB hiccup logs but
 // doesn't fail the crawl.
 export async function persistObservations(
@@ -88,20 +111,9 @@ export async function persistObservations(
   observations: RawObservation[],
 ): Promise<number> {
   if (observations.length === 0) return 0;
-  const values: unknown[] = [];
-  const placeholders: string[] = [];
-  for (const o of observations) {
-    const i = values.length;
-    placeholders.push(`($${i + 1},$${i + 2},$${i + 3},$${i + 4},$${i + 5},$${i + 6},$${i + 7},$${i + 8})`);
-    values.push(pageId, siteId, o.kind, o.label, o.target_url, o.target_name, o.weight, JSON.stringify(o.raw));
-  }
+  const { sql, values } = buildObservationsInsert(pageId, siteId, observations);
   try {
-    const r = await query(
-      `INSERT INTO identity_observations
-         (scraper_page_id, scraper_site_id, kind, label, target_url, target_name, weight, raw)
-       VALUES ${placeholders.join(',')}`,
-      values
-    );
+    const r = await query(sql, values);
     return r.rowCount ?? 0;
   } catch (err) {
     console.error(`[scraper] persistObservations failed for page ${pageId}:`, err);

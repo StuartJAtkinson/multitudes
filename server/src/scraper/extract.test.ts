@@ -1,7 +1,7 @@
 // extract.test.ts — runnable self-check for the DOM-tree grouping heuristic.
 // Run with: `tsx server/src/scraper/extract.test.ts`.
 import assert from 'node:assert/strict';
-import { groupIntoObservations, type RawAnchor } from './extract.js';
+import { groupIntoObservations, buildObservationsInsert, type RawAnchor, type RawObservation } from './extract.js';
 
 let passed = 0;
 function test(name: string, fn: () => void) {
@@ -65,6 +65,33 @@ test('different DOM shapes are grouped independently', () => {
   const out = groupIntoObservations(anchors);
   assert.equal(out.length, 3);
   assert.ok(!out.some((o) => o.target_url === 'https://x.test/nav'));
+});
+
+function observation(over: Partial<RawObservation>): RawObservation {
+  return { kind: 'follow', label: 'Followed: X', target_url: 'https://x.test', target_name: 'X', weight: 1.0, raw: {}, ...over };
+}
+
+test('buildObservationsInsert keeps $N placeholders in lockstep with flattened values', () => {
+  const observations = [
+    observation({ label: 'Followed: One', target_name: 'One' }),
+    observation({ kind: 'like', label: 'Liked: Two', target_name: 'Two' }),
+  ];
+  const { sql, values } = buildObservationsInsert('page-1', 'site-1', observations);
+  assert.equal(values.length, 16);                    // 8 columns x 2 rows
+  assert.ok(sql.includes('($1,$2,$3,$4,$5,$6,$7,$8)'));
+  assert.ok(sql.includes('($9,$10,$11,$12,$13,$14,$15,$16)'));
+  assert.equal(values[0], 'page-1');
+  assert.equal(values[1], 'site-1');
+  assert.equal(values[2], 'follow');
+  assert.equal(values[8], 'page-1');                   // second row starts fresh with pageId/siteId
+  assert.equal(values[10], 'like');
+  assert.equal(values[7], JSON.stringify({}));          // raw is JSON-stringified
+});
+
+test('buildObservationsInsert on zero rows produces no placeholders', () => {
+  const { sql, values } = buildObservationsInsert('page-1', 'site-1', []);
+  assert.equal(values.length, 0);
+  assert.ok(sql.includes('VALUES'));
 });
 
 console.log(`${passed} passed`);
