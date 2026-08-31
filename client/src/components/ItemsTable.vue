@@ -200,7 +200,7 @@ function fmtDate(d: Date | string) {
 .items-table {
   width: 100%;
   border-collapse: collapse;
-  background: #fff;
+  background: var(--color-surface-raised);
   border-radius: 6px;
   overflow: hidden;
   border: 1px solid var(--color-rule);
