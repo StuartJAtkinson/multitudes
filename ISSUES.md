@@ -27,6 +27,13 @@
 
 
 
+### UX analysis (2026-08-31)
+
+- [ ] **Hardcoded hex colours still duplicate/diverge from `--color-*` tokens in App.vue/SetupCard.vue/SetupView.vue** — `App.vue:207` (`#f8f8f8` hover), `:244` (`#ced4da` border), `:246`,`:267` (`#fff`); `SetupCard.vue:330` (`#f1f1f1`), `:352`,`:444` (`#555`/`#888`), `:375`,`:387` (`#f8f8f8`,`#333`), `:423` (`#fff`); `SetupView.vue:110` (`#888`). Several duplicate an existing token's exact value (`#555` == `--color-muted`, `#fff` == `--color-surface-raised`) — swap the literal for the token.
+- [ ] **`ItemsTable.vue` `.item-link` uses a different blue than the site-wide accent token** — `.item-link`/`.item-link:hover` (~lines 232-238) hardcode `#1d4ed8`, while every other interactive/focus element (`:focus-visible`, `::selection`, `.help a`) uses `--color-accent` (`#2563eb`). Two different "link blue" values for the same role — point `.item-link` at the token.
+- [ ] **Primary-button styling redefined four times with two different class-naming conventions and mismatched radius** — `SetupCard.vue`/`SetupView.vue` use `.primary`/`.danger` classes while `FacetsView.vue`/`ScraperView.vue` use `.btn-primary`/`.btn-secondary` for the same visual role (`--color-ink` background, `--color-surface-raised` text). Radius also differs: `FacetsView.vue:976` is 4px, `ScraperView.vue:259` and `SetupCard.vue`'s `.actions button.primary` are 6px. Pick one class name and one radius, share a single rule.
+- [ ] **`FacetsView.vue` still carries its own off-token neutral greys** — `#f1f3f5` (lines 718,777,916,939,949,990 — plain panel/pill backgrounds), `#adb5bd` (707,714,981), `#dee2e6` (777) are Bootstrap-style greys with no semantic meaning, duplicating the role `--color-surface`/`--color-rule` already fill with different values. Same class of drift the 2026-08-16 token migration was meant to close — swap to the existing neutral tokens.
+
 ## UX decisions (2026-08-16)
 - [x] **Shared `.notice` class for all warning/notice panels** — `client/src/style.css` gains a single canonical `.notice` class (`background:#fff7ed; border:#fed7aa; radius:8px; padding:10px 16px`). `DriftBanner.vue`, `SetupCard.vue` `.diagnose-panel`, and `FacetsView.vue` `.suggestions-panel` will migrate onto it in a follow-up. *(resolved 2026-08-16)*
 - [x] **Design tokens in `style.css`, single source of truth** — `:root` block defines `--color-ink`, `--color-muted`, `--color-faint`, `--color-rule`, `--color-surface`, `--color-surface-raised`, `--color-accent`, scrollbar greys. `App.vue` + `SetupCard.vue` + `SetupView.vue` + `FacetsView.vue` + `ItemsTable.vue` migrate off hardcoded values (and FacetsView/ItemsTable swap Bootstrap greys for the canonical token set) in a follow-up. *(resolved 2026-08-16)*
