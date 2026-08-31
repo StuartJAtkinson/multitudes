@@ -327,7 +327,7 @@ function lastImportLabel(): string | null {
   color: var(--color-success);
 }
 .status-pill.none {
-  background: #f1f1f1;
+  background: var(--color-surface);
   color: var(--color-faint);
 }
 .help {
@@ -349,7 +349,7 @@ function lastImportLabel(): string | null {
   flex-direction: column;
   gap: 4px;
   font-size: 0.8rem;
-  color: #555;
+  color: var(--color-muted);
 }
 .fields input {
   padding: 8px 10px;
@@ -372,7 +372,7 @@ function lastImportLabel(): string | null {
   font-size: 0.875rem;
 }
 .actions button:hover:not(:disabled) {
-  background: #f8f8f8;
+  background: var(--color-surface-hover);
 }
 .actions button:disabled {
   opacity: 0.5;
@@ -384,7 +384,7 @@ function lastImportLabel(): string | null {
   border-color: var(--color-ink);
 }
 .actions button.primary:hover:not(:disabled) {
-  background: #333;
+  background: var(--color-ink-hover);
 }
 .actions button.danger {
   color: var(--color-danger);
@@ -396,7 +396,7 @@ function lastImportLabel(): string | null {
 .last-import {
   margin: 0;
   font-size: 0.75rem;
-  color: #888;
+  color: var(--color-faint);
 }
 
 .btn-tiny { font-size: 0.7rem !important; padding: 4px 8px !important; }
@@ -420,7 +420,7 @@ function lastImportLabel(): string | null {
   font-family: ui-monospace, SFMono-Regular, monospace;
   font-size: 0.8125rem;
   word-break: break-all;
-  background: #fff;
+  background: var(--color-surface-raised);
   padding: 1px 4px;
   border-radius: 3px;
   border: 1px solid #fed7aa;
@@ -441,7 +441,7 @@ function lastImportLabel(): string | null {
   flex-direction: column;
   gap: 4px;
   font-size: 0.8rem;
-  color: #555;
+  color: var(--color-muted);
 }
 .token-fallback input {
   padding: 8px 10px;

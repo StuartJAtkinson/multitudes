@@ -204,7 +204,7 @@ function handleRetry() {
 .export-btn:hover,
 .import-btn:hover,
 .setup-btn:hover {
-  background: #f8f8f8;
+  background: var(--color-surface-hover);
 }
 .setup-btn svg {
   flex-shrink: 0;
@@ -241,9 +241,9 @@ function handleRetry() {
 }
 .init-content button {
   padding: 6px 12px;
-  border: 1px solid #ced4da;
+  border: 1px solid var(--color-rule);
   border-radius: 6px;
-  background: #fff;
+  background: var(--color-surface-raised);
   cursor: pointer;
 }
 
@@ -264,7 +264,7 @@ function handleRetry() {
 }
 .toast.error {
   background: var(--color-danger);
-  color: #fff;
+  color: var(--color-surface-raised);
 }
 .toast-enter-active,
 .toast-leave-active {

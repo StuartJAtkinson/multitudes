@@ -20,6 +20,10 @@
   /* Accent + focus */
   --color-accent: #2563eb;
 
+  /* Hover states for neutral/dark surfaces (buttons) */
+  --color-surface-hover: #f8f8f8;
+  --color-ink-hover: #333;
+
   /* Semantic state colours. Decided 2026-08-23: all four states are tokens,
      the same way the neutrals already are, so the palette changes in one
      place. Per-source BRAND colour is deliberately NOT here — see

@@ -107,7 +107,7 @@ watch(() => props.open, (v) => { if (v) void setup.refresh(); });
   line-height: 1.5;
 }
 .loading {
-  color: #888;
+  color: var(--color-faint);
   font-style: italic;
 }
 .card-grid {
