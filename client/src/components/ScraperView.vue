@@ -264,15 +264,9 @@ textarea {
 .hint-toggle { font-size: 0.875rem; color: var(--color-faint); }
 .depth-toggle { font-size: 0.875rem; color: var(--color-faint); display: flex; align-items: center; gap: 6px; }
 .btn-primary {
-  background: var(--color-ink);
-  color: var(--color-surface-raised);
-  border: 0;
-  border-radius: 6px;
   padding: 6px 14px;
   font-size: 0.875rem;
-  cursor: pointer;
 }
-.btn-primary:disabled { background: var(--color-faint); cursor: not-allowed; }
 
 .site-list, .page-list { list-style: none; padding: 0; margin: 0; }
 .site-item { padding: 8px 0; border-bottom: 1px solid var(--color-rule); }

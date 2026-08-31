@@ -44,6 +44,20 @@
   --color-scrollbar-thumb-hover: #9ca3af;
 }
 
+/* Canonical primary button — one class, one radius. FacetsView/ScraperView
+   use this directly; SetupCard/SetupView keep a thin local override only to
+   beat their parent `.actions button`/`.modal-footer button` base rule, but
+   share the same colours/radius from here. */
+.btn-primary {
+  background: var(--color-ink);
+  color: var(--color-surface-raised);
+  border: none;
+  border-radius: 6px;
+  cursor: pointer;
+}
+.btn-primary:hover:not(:disabled) { background: var(--color-ink-hover); }
+.btn-primary:disabled { background: var(--color-faint); cursor: not-allowed; }
+
 /* Canonical notice/warning panel — single class for DriftBanner,
    SetupCard `.diagnose-panel`, FacetsView `.suggestions-panel`.
    Ponytail: three near-identical treatments existed; one class fixes it.

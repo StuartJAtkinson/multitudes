@@ -970,20 +970,13 @@ function entityName(id: string): string {
 
 .btn-primary {
   padding: 6px 12px;
-  background: var(--color-ink);
-  color: var(--color-surface-raised);
-  border: none;
-  border-radius: 4px;
   font-size: 0.8125rem;
-  cursor: pointer;
 }
-.btn-primary:hover:not(:disabled) { background: #333; }
-.btn-primary:disabled { background: #adb5bd; cursor: not-allowed; }
 .btn-secondary {
   padding: 6px 12px;
   background: var(--color-surface-raised);
   border: 1px solid var(--color-rule);
-  border-radius: 4px;
+  border-radius: 6px;
   font-size: 0.8125rem;
   cursor: pointer;
 }

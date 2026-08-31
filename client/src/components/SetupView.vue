@@ -40,7 +40,7 @@ watch(() => props.open, (v) => { if (v) void setup.refresh(); });
           </div>
         </div>
         <div class="modal-footer">
-          <button class="primary" @click="setup.refresh">Refresh status</button>
+          <button class="btn-primary" @click="setup.refresh">Refresh status</button>
           <button @click="emit('close')">Close</button>
         </div>
       </div>
@@ -132,7 +132,7 @@ watch(() => props.open, (v) => { if (v) void setup.refresh(); });
   cursor: pointer;
   font-size: 0.875rem;
 }
-.modal-footer button.primary {
+.modal-footer button.btn-primary {
   background: var(--color-ink);
   color: var(--color-surface-raised);
   border-color: var(--color-ink);

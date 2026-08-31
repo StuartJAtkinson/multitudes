@@ -223,16 +223,16 @@ function lastImportLabel(): string | null {
         </label>
       </div>
       <div class="actions">
-        <button class="primary" @click="save">Save</button>
+        <button class="btn-primary" @click="save">Save</button>
         <button v-if="configured" @click="test" :disabled="testing">{{ testing ? 'Testing…' : 'Test' }}</button>
-        <button v-if="configured" class="danger" @click="clear">Forget</button>
+        <button v-if="configured" class="btn-danger" @click="clear">Forget</button>
       </div>
     </template>
 
     <!-- Upload-kind: file picker → POST /api/import/:source. -->
     <template v-else-if="isUpload">
       <div class="actions">
-        <button class="primary" :disabled="uploading" @click="pickUpload">
+        <button class="btn-primary" :disabled="uploading" @click="pickUpload">
           {{ uploading ? 'Importing…' : 'Upload & import' }}
         </button>
       </div>
@@ -248,10 +248,10 @@ function lastImportLabel(): string | null {
     <!-- OAuth-kind source -->
     <template v-else>
       <div class="actions">
-        <button v-if="!configured" class="primary" @click="connect">Connect</button>
+        <button v-if="!configured" class="btn-primary" @click="connect">Connect</button>
         <template v-else>
           <button @click="test" :disabled="testing">{{ testing ? 'Testing…' : 'Test' }}</button>
-          <button class="danger" @click="clear">Forget</button>
+          <button class="btn-danger" @click="clear">Forget</button>
         </template>
         <button v-if="hasTokenFallback && !configured" class="btn-secondary btn-tiny" @click="showTokenFallback = !showTokenFallback">
           {{ showTokenFallback ? 'Hide token input' : 'Or paste a token' }}
@@ -284,7 +284,7 @@ function lastImportLabel(): string | null {
         <p v-if="source.tokenFallback!.noRefresh" class="settings-hint">
           Single-use access token; re-run when it expires (Google Playground tokens last ~1 hour).
         </p>
-        <button class="primary" :disabled="!fallbackTokenValue" @click="save">Save token</button>
+        <button class="btn-primary" :disabled="!fallbackTokenValue" @click="save">Save token</button>
       </div>
     </template>
 
@@ -378,19 +378,19 @@ function lastImportLabel(): string | null {
   opacity: 0.5;
   cursor: not-allowed;
 }
-.actions button.primary {
+.actions button.btn-primary {
   background: var(--color-ink);
   color: var(--color-surface-raised);
   border-color: var(--color-ink);
 }
-.actions button.primary:hover:not(:disabled) {
+.actions button.btn-primary:hover:not(:disabled) {
   background: var(--color-ink-hover);
 }
-.actions button.danger {
+.actions button.btn-danger {
   color: var(--color-danger);
   border-color: var(--color-danger);
 }
-.actions button.danger:hover:not(:disabled) {
+.actions button.btn-danger:hover:not(:disabled) {
   background: var(--color-danger-bg);
 }
 .last-import {
