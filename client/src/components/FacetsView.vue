@@ -681,7 +681,7 @@ function entityName(id: string): string {
   font-size: 14px;
   border-radius: 3px;
 }
-.row-action:hover { background: rgba(0, 0, 0, 0.05); color: var(--color-ink); }
+.row-action:hover { background: var(--color-rule); color: var(--color-ink); }
 .row-action.danger:hover { background: var(--color-danger); color: var(--color-surface-raised); }
 .empty { color: var(--color-faint); font-style: italic; padding: 8px; }
 
