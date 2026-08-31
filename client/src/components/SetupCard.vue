@@ -105,7 +105,7 @@ async function save() {
       toast.showToast(`${props.source.label} token saved`, 'success');
       emit('changed');
     } else {
-      toast.showToast(`Failed to save ${props.source.label}`, 'error');
+      toast.showToast(`Save failed: ${props.source.label}`, 'error');
     }
     return;
   }
@@ -120,7 +120,7 @@ async function save() {
     toast.showToast(`${props.source.label} credentials saved`, 'success');
     emit('changed');
   } else {
-    toast.showToast(`Failed to save ${props.source.label}`, 'error');
+    toast.showToast(`Save failed: ${props.source.label}`, 'error');
   }
 }
 
