@@ -34,7 +34,7 @@ is mechanical.
 - [x] Rich-identity scraper (Playwright, persistent Chromium) — `server/src/scraper/{browser,queue,login,crawler}.ts`, `routes/scraper.ts`, `db/005_scraper.sql`, `client/src/components/ScraperView.vue`. MVP: depth-3 crawl at 3s throttle, saves HTML+screenshot per page, login gate resolves via explicit signal OR 1s DB-poll safety net.
   - [x] DOM-tree extraction layer (parse saved HTML for follow/saved lists)
   - [x] Identity observations table (where "Spotify follow #42 = ambient" lands)
-  - [ ] Per-site depth override UI (schema supports 1-3, UI hard-codes default)
+  - [x] Per-site depth override UI (schema supports 1-3, UI hard-codes default)
 - [ ] Importers: Pocket, Wallabag, OPML/RSS (blogs, podcasts, YouTube channels)
 - [ ] Visualise facet overlaps
 
