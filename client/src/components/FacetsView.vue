@@ -986,5 +986,5 @@ function entityName(id: string): string {
   z-index: 1;
 }
 .overlap-cell.diag { color: var(--color-faint); background: var(--color-surface) !important; }
-.overlap-cell:not(.diag) { color: #7f1d1d; }
+.overlap-cell:not(.diag) { color: var(--color-danger-strong); }
 </style>
