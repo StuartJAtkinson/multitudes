@@ -910,7 +910,7 @@ function entityName(id: string): string {
   transition: background 0.1s;
 }
 .pill:hover { background: var(--color-rule); }
-.pill.needed { background: var(--color-success-bg); color: var(--color-success); border-color: #bbf7d0; }
+.pill.needed { background: var(--color-success-bg); color: var(--color-success); border-color: var(--color-success-border); }
 .pill.unnecessary { background: var(--color-surface); color: #94a3b8; border-color: #e2e8f0; text-decoration: line-through; }
 .settings-hint {
   margin: 4px 0 0;

@@ -30,9 +30,11 @@
   --color-danger: #dc2626;
   --color-danger-rgb: 220, 38, 38; /* same colour as --color-danger, as r,g,b for rgba() alpha blends */
   --color-danger-bg: #fef2f2;
+  --color-danger-border: #fecaca; /* same family, used by .notice.error */
   --color-danger-strong: #991b1b;
   --color-success: #166534;
   --color-success-bg: #dcfce7;
+  --color-success-border: #bbf7d0; /* same family, used by .pill.needed */
   --color-warning: #92400e;
   --color-warning-bg: #fef3c7;
   --color-info: #1e40af;

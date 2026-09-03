@@ -325,7 +325,7 @@ textarea {
   justify-content: space-between;
 }
 .notice.error {
-  border-color: #fecaca;
+  border-color: var(--color-danger-border);
   background: var(--color-danger-bg);
   color: var(--color-danger-strong);
   display: flex;
