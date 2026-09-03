@@ -653,7 +653,7 @@ function entityName(id: string): string {
   cursor: pointer;
   color: var(--color-faint);
   padding: 2px 4px;
-  font-size: 14px;
+  font-size: 0.875rem;
   border-radius: 3px;
 }
 .row-action:hover { background: var(--color-rule); color: var(--color-ink); }
