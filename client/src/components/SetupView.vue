@@ -118,7 +118,7 @@ watch(() => props.open, (v) => { if (v) void setup.refresh(); });
 .modal-footer {
   display: flex;
   justify-content: flex-end;
-  gap: 10px;
+  gap: 6px;
   padding: 14px 24px;
   border-top: 1px solid var(--color-rule);
   background: var(--color-surface-raised);
