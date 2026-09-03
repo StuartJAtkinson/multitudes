@@ -201,7 +201,7 @@ function fmtDate(d: Date | string) {
   letter-spacing: 0.04em;
 }
 .items-table tr:last-child td { border-bottom: none; }
-.items-table tr:hover td { background: #fafbfc; }
+.items-table tr:hover td { background: var(--color-surface); }
 
 .src-pill {
   display: inline-block;
