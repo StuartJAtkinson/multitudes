@@ -264,7 +264,7 @@ textarea {
 .hint-toggle { font-size: 0.875rem; color: var(--color-faint); }
 .depth-toggle { font-size: 0.875rem; color: var(--color-faint); display: flex; align-items: center; gap: 6px; }
 .btn-primary {
-  padding: 6px 14px;
+  padding: 6px 12px;
   font-size: 0.875rem;
 }
 
