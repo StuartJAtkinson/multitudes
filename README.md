@@ -126,7 +126,7 @@ Each connector decides kind at write time. Legacy rows from the pre-Setup import
 
 | Area | State |
 |---|---|
-| Connectors (Chrome JSON/HTML, GitHub, Bluesky, YouTube, YouTube Watch Later, Facebook) | ✅ done |
+| Connectors (Chrome JSON, GitHub, Bluesky, YouTube, YouTube Watch Later, Facebook) | ✅ done |
 | Identity layer schema (`facets`, `entities`, `v_unassigned_entities`) | ✅ done |
 | `db:backfill` (items → entities) | ✅ done (3,506/3,513 items linked) |
 | `POST /api/facets/suggest` (heuristic + LLM; no-key path returns empty) | ✅ done |
