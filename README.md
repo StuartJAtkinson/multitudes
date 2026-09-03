@@ -96,8 +96,8 @@ Your hosting (IONOS today) and DNS (Cloudflare today) don't change — Fastmail 
 
 All credentials are managed through one Setup modal — open it via the cog icon in the top-right of the SPA. For each source you can:
 
-- **Token sources** (Chrome, GitHub, Bluesky, Mastodon) — paste a PAT or app password; the connector instructions are right next to the field.
-- **OAuth sources** (YouTube, Facebook, Reddit, X, Spotify) — click Connect and authorise in the provider's flow. Tokens land encrypted on the server and never touch the redirect URL.
+- **Token sources** (GitHub, Bluesky, Mastodon) — paste a PAT or app password; the connector instructions are right next to the field.
+- **OAuth sources** (YouTube, YouTube Watch Later, Facebook, Reddit, X, Spotify) — click Connect and authorise in the provider's flow. Tokens land encrypted on the server and never touch the redirect URL.
 
 Server endpoints:
 
