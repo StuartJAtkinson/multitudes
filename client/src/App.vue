@@ -260,7 +260,7 @@ function handleRetry() {
 }
 .toast.success {
   background: var(--color-success);
-  color: var(--color-success-bg);
+  color: var(--color-surface-raised);
 }
 .toast.error {
   background: var(--color-danger);
