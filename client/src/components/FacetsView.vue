@@ -728,7 +728,7 @@ function entityName(id: string): string {
 }
 .suggestions-header { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 8px; }
 .suggestions-header h3 { margin: 0; font-size: 1rem; }
-.suggestions-meta { font-size: 0.75rem; color: #9a3412; }
+.suggestions-meta { font-size: 0.75rem; color: var(--color-notice-meta); }
 .suggestion-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
 .suggestion-item {
   background: var(--color-surface-raised);

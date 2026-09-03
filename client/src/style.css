@@ -49,6 +49,7 @@
      (e.g. SetupCard's .diagnose-panel code) references this instead of
      repeating the literal. */
   --color-notice-border: #fed7aa;
+  --color-notice-meta: #9a3412; /* text colour for code/drift-meta inside .notice panels; shared by FacetsView's .suggestions-meta */
 }
 
 /* Canonical primary button — one class, one radius. FacetsView/ScraperView
@@ -89,7 +90,7 @@
 }
 .notice code,
 .notice .drift-meta {
-  color: #9a3412;
+  color: var(--color-notice-meta);
 }
 
 /* Toast — consolidated from App.vue and FacetsView.vue's scoped blocks.
