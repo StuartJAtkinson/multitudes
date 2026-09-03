@@ -27,7 +27,7 @@ timeout. Nothing about that belongs behind a blocking tool call.
 | `get_item` | `id` | one item | `GET /api/items/:id` |
 | `list_entities` | `kind?`, `limit?` | resolved entities | `GET /api/entities` |
 | `get_entity` | `id` | one entity with its member items | `GET /api/entities/:id` |
-| `entity_overlap` | — | entities present on more than one source | *(not yet built — `GET /api/entities/overlap` is the planned route)* |
+| `entity_overlap` | — | entities present on more than one source | `GET /api/facets/overlap` |
 | `list_facets` | — | available facets | `GET /api/facets` |
 | `get_facet` | `id`, `format?` (`json`\|`html`) | one facet's contents | `GET /api/export/facets/:id/facet.json` (or `…/facet.html` for `format=html`) |
 | `list_categories` | — | categories and their assignments | `GET /api/categories` |
@@ -56,7 +56,7 @@ immediately; `list_scraper_sites` is the poll. Up to `SCRAPER_CONCURRENCY`
 
 | URI | Contents |
 |---|---|
-| `multitudes://entities/overlap` | cross-source entities, cheap read |
+| `multitudes://facets/overlap` | cross-source entities, cheap read |
 | `multitudes://drift/status` | current drift |
 | `multitudes://sources` | configured sources and their connection state |
 
