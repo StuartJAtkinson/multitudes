@@ -29,7 +29,6 @@
 
 ### UX analysis (2026-08-31)
 
-- [ ] **Trailing button-group gap differs between `FacetsView.vue` and `SetupView.vue`** — `FacetsView.vue`'s `.new-facet-actions` (Cancel/Create) and `.suggestion-actions` (Accept/Dismiss) both use `gap: 6px`, but `SetupView.vue`'s `.modal-footer` (Refresh status/Close) uses `gap: 10px`. Same role (a trailing pair of action buttons in a form/modal footer), different spacing.
 
 ### UX analysis (2026-09-03)
 
@@ -42,6 +41,7 @@
 - [x] **Single verb for revoke credentials** — `SetupCard.vue:228,254` button text now both read "Forget" (matches the confirm dialog at line 128: `"Forget ${source.label} credentials?"`). *(resolved 2026-08-16)*
 
 ## Resolved
+- [x] **Trailing button-group gap differs between `FacetsView.vue` and `SetupView.vue`** — `FacetsView.vue`'s `.new-facet-actions` (Cancel/Create) and `.suggestion-actions` (Accept/Dismiss) both use `gap: 6px`, but `SetupView.vue`'s `.modal-footer` (Refresh status/Close) uses `gap: 10px`. Same role (a trailing pair of action buttons in a form/modal footer), different spacing. — auto-continue *(resolved 2026-09-03)*
 - [x] **Text-input border-radius diverges between `SetupCard.vue` and `FacetsView.vue`** — `SetupCard.vue`'s `.fields input`/`.token-fallback input` and `ScraperView.vue`'s `textarea` all use `border-radius: 6px`, but `FacetsView.vue`'s `.new-facet-form input[type="text"]` (and `ScraperView.vue`'s `.depth-select`) use `4px`. Same role (a plain text field), same visual family as the already-logged badge-radius split — pick one radius and use it for all text inputs/selects. — auto-continue *(resolved 2026-09-03)*
 - [x] **Error-toast phrasing is inconsistent: "X failed: {reason}" vs "Failed to X"** — `useFacets.ts`/`useItems.ts` consistently use `"{Action} failed: {reason}"` (e.g. `Create failed:`, `Rename failed:`, `Merge failed:`, `Moved to` for success), but `SetupCard.vue:108` uses the reversed `` `Failed to save ${props.source.label}` `` for the same role (a failed-action error toast). Pick one sentence structure and use it everywhere toasts report a failure. — auto-continue *(resolved 2026-08-31)*
 - [x] **Four different border-radius values for the same "small status/kind badge" role** — `SetupCard.vue`'s `.status-pill` is `999px` (fully rounded pill), `FacetsView.vue`'s `.kind-pill` is `10px`, `FacetsView.vue`'s `.dedupe-confidence` is `8px`, and `ScraperView.vue`'s `.site-status` is `4px` (a rectangular badge, not a pill at all). All four are small uppercase/labelled badges showing state or category — same UI role, four different shapes. Pick one radius and apply it everywhere. — auto-continue *(resolved 2026-08-31)*
