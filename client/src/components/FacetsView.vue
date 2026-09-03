@@ -13,8 +13,6 @@ const {
   error,
   suggestions,
   suggesting,
-  toastMessage,
-  toastType,
   fetchFacetEntities,
   refreshAll,
   createFacet,
@@ -247,10 +245,6 @@ function entityName(id: string): string {
 
 <template>
   <div class="facets-view">
-    <Transition name="toast">
-      <div v-if="toastMessage" class="toast" :class="toastType">{{ toastMessage }}</div>
-    </Transition>
-
     <aside class="facets-sidebar">
       <div class="sidebar-header">
         <h2>Facets</h2>
@@ -569,25 +563,6 @@ function entityName(id: string): string {
   flex: 1;
   min-height: 0;
 }
-
-.toast {
-  position: fixed;
-  bottom: 24px;
-  right: 24px;
-  padding: 12px 20px;
-  border-radius: 8px;
-  font-size: 14px;
-  font-weight: 500;
-  z-index: 1000;
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
-}
-/* Both variants: solid semantic background, raised-surface text. Success
-   used to take its text from --color-success-bg (the pale tint), which is a
-   different colour source for the same control. */
-.toast.success { background: var(--color-success); color: var(--color-surface-raised); }
-.toast.error { background: var(--color-danger); color: var(--color-surface-raised); }
-.toast-enter-active, .toast-leave-active { transition: all 0.3s ease; }
-.toast-enter-from, .toast-leave-to { opacity: 0; transform: translateY(20px); }
 
 .facets-sidebar {
   width: 280px;
