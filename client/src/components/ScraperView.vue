@@ -300,7 +300,7 @@ textarea {
   font-size: 0.75rem;
   padding: 1px 4px;
   border: 1px solid var(--color-rule);
-  border-radius: 4px;
+  border-radius: 6px;
   background: var(--color-surface);
   color: var(--color-ink);
   cursor: pointer;

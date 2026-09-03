@@ -632,7 +632,7 @@ function entityName(id: string): string {
   width: 100%;
   padding: 8px;
   border: 1px solid var(--color-rule);
-  border-radius: 4px;
+  border-radius: 6px;
   font-size: 0.875rem;
   box-sizing: border-box;
 }
