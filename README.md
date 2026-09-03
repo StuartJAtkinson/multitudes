@@ -7,7 +7,7 @@ A personal homelab tool that ingests digital footprint — favourites, bookmarks
 ## What it does
 
 1. **Imports** your data from stock platforms (no extensions required):
-   - Chrome bookmarks (JSON or HTML export)
+   - Chrome bookmarks (JSON export)
    - GitHub stars
    - Bluesky follows
    - YouTube subscriptions
@@ -98,6 +98,7 @@ All credentials are managed through one Setup modal — open it via the cog icon
 
 - **Token sources** (GitHub, Bluesky, Mastodon) — paste a PAT or app password; the connector instructions are right next to the field.
 - **OAuth sources** (YouTube, YouTube Watch Later, Facebook, Reddit, X, Spotify) — click Connect and authorise in the provider's flow. Tokens land encrypted on the server and never touch the redirect URL.
+- **Upload sources** (Chrome bookmarks, Pocket, Wallabag, OPML / RSS / YouTube channel feeds) — pick a file from disk; the file is read in the browser and POSTed as text to `/api/import/:id`.
 
 Server endpoints:
 
