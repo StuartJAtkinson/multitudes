@@ -748,7 +748,7 @@ function entityName(id: string): string {
   color: var(--color-muted);
 }
 .entity-chip.more { background: transparent; color: var(--color-faint); }
-.suggestion-actions { margin-top: 8px; display: flex; gap: 6px; }
+.suggestion-actions { margin-top: 8px; display: flex; gap: 6px; justify-content: flex-end; }
 .suggestions-panel.empty-suggestions { background: var(--color-surface); border-color: var(--color-rule); }
 .empty-suggestions-msg { font-size: 0.8125rem; color: var(--color-muted); margin: 4px 0 0; line-height: 1.4; }
 .empty-suggestions-msg code { font-family: ui-monospace, SFMono-Regular, monospace; font-size: 0.75rem; background: var(--color-rule); padding: 0 4px; border-radius: 3px; }
