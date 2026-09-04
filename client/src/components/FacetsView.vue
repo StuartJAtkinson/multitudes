@@ -754,16 +754,16 @@ function entityName(id: string): string {
 .empty-suggestions-msg code { font-family: ui-monospace, SFMono-Regular, monospace; font-size: 0.75rem; background: var(--color-rule); padding: 0 4px; border-radius: 3px; }
 
 .dedupe-panel {
-  background: #f0f9ff;
-  border: 1px solid #bae6fd;
+  background: var(--color-surface);
+  border: 1px solid var(--color-rule);
   border-radius: 8px;
   padding: 12px 16px;
 }
-.dedupe-explainer { font-size: 0.75rem; color: #475569; margin: 0 0 8px; }
+.dedupe-explainer { font-size: 0.75rem; color: var(--color-muted); margin: 0 0 8px; }
 .dedupe-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
 .dedupe-item {
   background: var(--color-surface-raised);
-  border: 1px solid #e0f2fe;
+  border: 1px solid var(--color-rule);
   border-radius: 6px;
   padding: 10px 12px;
 }
@@ -782,15 +782,15 @@ function entityName(id: string): string {
 .dedupe-confidence.confidence-high     { background: var(--color-success-bg); color: var(--color-success); }
 .dedupe-confidence.confidence-medium   { background: var(--color-warning-bg); color: var(--color-warning); }
 .dedupe-confidence.confidence-wikidata { background: #ede9fe; color: #5b21b6; }
-.dedupe-rationale { font-size: 0.75rem; color: #475569; margin-top: 2px; }
+.dedupe-rationale { font-size: 0.75rem; color: var(--color-muted); margin-top: 2px; }
 .dedupe-mergees { margin-top: 6px; display: flex; align-items: center; flex-wrap: wrap; gap: 4px; }
-.dedupe-arrow { color: #94a3b8; font-size: 0.875rem; }
+.dedupe-arrow { color: var(--color-faint); font-size: 0.875rem; }
 .dedupe-mergee {
   font-size: 0.75rem;
   padding: 2px 8px;
-  background: #f1f5f9;
+  background: var(--color-surface);
   border-radius: 12px;
-  color: #475569;
+  color: var(--color-muted);
 }
 
 .entity-table {
@@ -911,11 +911,11 @@ function entityName(id: string): string {
 }
 .pill:hover { background: var(--color-rule); }
 .pill.needed { background: var(--color-success-bg); color: var(--color-success); border-color: var(--color-success-border); }
-.pill.unnecessary { background: var(--color-surface); color: #94a3b8; border-color: #e2e8f0; text-decoration: line-through; }
+.pill.unnecessary { background: var(--color-surface); color: var(--color-faint); border-color: var(--color-rule); text-decoration: line-through; }
 .settings-hint {
   margin: 4px 0 0;
   font-size: 0.7rem;
-  color: #94a3b8;
+  color: var(--color-faint);
   line-height: 1.4;
 }
 .settings-hint code {

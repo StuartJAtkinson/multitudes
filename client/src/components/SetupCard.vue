@@ -427,8 +427,8 @@ function lastImportLabel(): string | null {
 }
 
 .token-fallback {
-  background: #f8fafc;
-  border: 1px solid #e2e8f0;
+  background: var(--color-surface);
+  border: 1px solid var(--color-rule);
   border-radius: 6px;
   padding: 12px 14px;
   display: flex;
