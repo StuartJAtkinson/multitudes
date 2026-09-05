@@ -25,6 +25,8 @@ Semantic states (paired bg / border / strong where applicable):
 - `--color-success / -bg / -border` (green)
 - `--color-warning / -bg` (amber)
 - `--color-info / -bg` (blue)
+- `--color-violet / -bg` (Wikidata-source category tint)
+- `--color-pink / -bg` (media kind tint)
 
 Notice family (warm warning panels):
 - `--color-notice-border: #fed7aa`
@@ -101,9 +103,9 @@ Per CONSIDERATIONS resolution 2026-09-04: `.dedupe-panel`, `.dedupe-item`, `.tok
 
 - `.pill` (FacetsView channels) — `999px` radius, `0.75rem`, 3 states: unset / `.needed` (success) / `.unnecessary` (neutral + line-through)
 - `.src-pill` (ItemsTable) — `10px` radius, per-source brand colours from `sourceMeta.ts` (intentional, NOT tokenized)
-- `.kind-pill` (FacetsView entity kinds) — `999px`, four hues: `.person` info, `.business` warning, `.product` success, `.media` pink (off-token, pending CONSIDERATIONS decision)
-- `.dedupe-confidence` (FacetsView) — three hues: `.confidence-high` success, `.confidence-medium` warning, `.confidence-wikidata` violet (off-token, pending)
-- `.obs-kind` (ScraperView) — four hues mirroring `.kind-pill`: `.follow` info, `.like` danger, `.saved` warning, `.profile_meta` violet (off-token, pending)
+- `.kind-pill` (FacetsView entity kinds) — `999px`, four hues: `.person` info, `.business` warning, `.product` success, `.media` pink
+- `.dedupe-confidence` (FacetsView) — three hues: `.confidence-high` success, `.confidence-medium` warning, `.confidence-wikidata` violet
+- `.obs-kind` (ScraperView) — four hues mirroring `.kind-pill`: `.follow` info, `.like` danger, `.saved` warning, `.profile_meta` violet
 - `.status-pill` (SetupCard) — `.ok` success, `.none` neutral faint
 
 ## Trailing action groups
@@ -126,10 +128,6 @@ Headings (`h1`/`h2`/`h3`) use `'Georgia', serif` weight 400 across App.vue, Setu
 ## Off-token surfaces (intentional)
 
 `sourceMeta.ts` — per-source brand colours for `.src-pill`. Deliberately NOT in `:root`; the comment in `style.css` is explicit about this.
-
-## Off-token surfaces (awaiting decision)
-
-See the open item in ISSUES.md for the pink/violet/wikidata call: `.kind-pill.media`, `.dedupe-confidence.confidence-wikidata`, `.obs-kind.profile_meta`. Once `--color-pink-*` and `--color-violet-*` are added, the four kind-pill and four obs-kind hues will all be tokenized.
 
 ## Off-token surfaces (off-token by oversight, not by design)
 
