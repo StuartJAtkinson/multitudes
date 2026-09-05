@@ -38,8 +38,10 @@ is mechanical.
 - [x] Importers: Pocket, Wallabag, OPML/RSS (blogs, podcasts, YouTube channels)
 - [x] Visualise facet overlaps
 
-*Phase 2 footnote:* embedding-based clustering (the cosine-upgrade from
-token-overlap union-find) shipped on 2026-07-27 via FEATURE-MATRIX §B —
-`server/src/ai/cluster.ts` now embeds entities and union-finds over a
-tunable cosine threshold, with the LLM confirm/refine pass kept. Tick it
-off the Phase 2 list when this footnote is refreshed.
+*Phase 2 footnote:* the heuristic pre-merge runs as cosine-union-find when
+`OPENAI_API_KEY` is set, otherwise falls back to the original token-overlap
+union-find. Implementation lives in `server/src/ai/cluster.ts` (the
+`preMerge` call at the top of `POST /api/facets/suggest`) and
+`server/src/ai/embeddings.ts` (the OpenAI-compatible client used for
+embedding). The LLM confirm/refine pass runs on top of either pre-merge
+path.

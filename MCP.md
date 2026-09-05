@@ -27,12 +27,12 @@ timeout. Nothing about that belongs behind a blocking tool call.
 | `get_item` | `id` | one item | `GET /api/items/:id` |
 | `list_entities` | `kind?`, `limit?` | resolved entities | `GET /api/entities` |
 | `get_entity` | `id` | one entity with its member items | `GET /api/entities/:id` |
-| `entity_overlap` | — | entities present on more than one source | `GET /api/facets/overlap` |
+| `entity_overlap` | — | pairwise facet overlap matrix (shared-host counts between facets) | `GET /api/facets/overlap` |
 | `list_facets` | — | available facets | `GET /api/facets` |
 | `get_facet` | `id`, `format?` (`json`\|`html`) | one facet's contents | `GET /api/export/facets/:id/facet.json` (or `…/facet.html` for `format=html`) |
 | `list_categories` | — | categories and their assignments | `GET /api/categories` |
-| `drift_recent` | `limit?` | what changed recently per source | `GET /api/drift/recent` |
-| `drift_status` | — | current drift summary | `GET /api/drift/recent` |
+| `drift_recent` | `limit?` | drift summary per source (last-import time + removed count) | `GET /api/drift/recent` |
+| `drift_source` | `source_type`, `since?` | removed items for one source since the given cutoff | `GET /api/drift/:source_type` |
 
 `entity_overlap` is the tool worth having above all the others — cross-source
 presence is the question the whole entity-resolution layer exists to answer,
