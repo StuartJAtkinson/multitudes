@@ -45,7 +45,7 @@ cd client && npm install && npm run dev   # start UI on http://localhost:5173
 
 Open http://localhost:5173, click the cog icon (Setup), configure one or more sources, then click an import button for each. Tokens and OAuth credentials are stored once per source and reused by every subsequent import.
 
-`POST /api/facets/suggest` is the entry point for the clustering loop. It works without `ANTHROPIC_API_KEY` (heuristic-only fallback).
+`POST /api/facets/suggest` is the entry point for the clustering loop. The dedupe half (cross-source merges) runs without `ANTHROPIC_API_KEY` (token-overlap fallback); the facet-clustering half needs the key and returns an empty `facets[]` without it — the UI prompts for it (`client/src/components/FacetsView.vue:335,399`).
 
 ## Provisioning — taking a facet live
 
@@ -138,7 +138,7 @@ Each connector decides kind at write time. Legacy rows from the pre-Setup import
 | `items.kind` taxonomy (following vs consumable) | ✅ done |
 | Per-facet platform-need tracking (`facets.channels` + `apps` editor) | ✅ done |
 | Per-facet provisioning dossier export (JSON + HTML) | ✅ done |
-| Automated OAuth provisioning per platform (consumes the dossier) | ⏸ later |
+| Automated OAuth provisioning per platform (consumes the dossier — `npm run provision` opens parallel sign-up tabs; `npm run provision:email` adds Fastmail JMAP identities per facet) | ✅ done |
 | Rich-identity scraper (Playwright, persistent Chromium; DOM-tree extraction → `identity_observations`) | ✅ MVP done |
 | Importers: Pocket, Wallabag, OPML/RSS (blogs, podcasts, YouTube channels) | ✅ done |
 | Facet overlap heatmap (`GET /api/facets/overlap`, shared-host matrix) | ✅ done |
