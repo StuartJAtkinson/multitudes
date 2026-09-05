@@ -781,7 +781,7 @@ function entityName(id: string): string {
 }
 .dedupe-confidence.confidence-high     { background: var(--color-success-bg); color: var(--color-success); }
 .dedupe-confidence.confidence-medium   { background: var(--color-warning-bg); color: var(--color-warning); }
-.dedupe-confidence.confidence-wikidata { background: #ede9fe; color: #5b21b6; }
+.dedupe-confidence.confidence-wikidata { background: var(--color-violet-bg); color: var(--color-violet); }
 .dedupe-rationale { font-size: 0.75rem; color: var(--color-muted); margin-top: 2px; }
 .dedupe-mergees { margin-top: 6px; display: flex; align-items: center; flex-wrap: wrap; gap: 4px; }
 .dedupe-arrow { color: var(--color-faint); font-size: 0.875rem; }
@@ -828,7 +828,7 @@ function entityName(id: string): string {
 .kind-pill.person { background: var(--color-info-bg); color: var(--color-info); }
 .kind-pill.business { background: var(--color-warning-bg); color: var(--color-warning); }
 .kind-pill.product { background: var(--color-success-bg); color: var(--color-success); }
-.kind-pill.media { background: #fce7f3; color: #9d174d; }
+.kind-pill.media { background: var(--color-pink-bg); color: var(--color-pink); }
 
 /* Wikidata QID column — monospaced badge linking out to wikidata.org.
    Visible noise per the locked UX decision: the user picks the trade-off

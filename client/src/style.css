@@ -39,6 +39,10 @@
   --color-warning-bg: #fef3c7;
   --color-info: #1e40af;
   --color-info-bg: #dbeafe;
+  --color-violet: #5b21b6; /* Wikidata-source category tint; pair with --color-violet-bg */
+  --color-violet-bg: #ede9fe;
+  --color-pink: #9d174d; /* media kind tint; pair with --color-pink-bg */
+  --color-pink-bg: #fce7f3;
 
   /* Scrollbar greys (unchanged; not part of the palette conflict) */
   --color-scrollbar-track: transparent;

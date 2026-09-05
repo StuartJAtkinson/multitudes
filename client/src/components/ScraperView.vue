@@ -366,7 +366,7 @@ textarea {
 .obs-kind.follow      { background: var(--color-info-bg); color: var(--color-info); }
 .obs-kind.like        { background: var(--color-danger-bg); color: var(--color-danger-strong); }
 .obs-kind.saved       { background: var(--color-warning-bg); color: var(--color-warning); }
-.obs-kind.profile_meta{ background: #ede9fe; color: #5b21b6; }
+.obs-kind.profile_meta{ background: var(--color-violet-bg); color: var(--color-violet); }
 .obs-label {
   font-size: 0.875rem;
   color: var(--color-ink);
