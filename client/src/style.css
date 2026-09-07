@@ -52,45 +52,60 @@
   /* .notice's border colour, named so anything that needs to match it
      (e.g. SetupCard's .diagnose-panel code) references this instead of
      repeating the literal. */
+  --color-notice-bg: #fff7ed;
   --color-notice-border: #fed7aa;
   --color-notice-meta: #9a3412; /* text colour for code/drift-meta inside .notice panels; shared by FacetsView's .suggestions-meta */
+  --color-notice-fg: #7c2d12;
 }
 
-/* Canonical primary button — one class, one radius. FacetsView/ScraperView
-   use this directly; SetupCard/SetupView keep a thin local override only to
-   beat their parent `.actions button`/`.modal-footer button` base rule, but
-   share the same colours/radius from here. */
+/* Canonical primary button — one class, one radius, one size. Consumers that
+   want a smaller variant (.btn-tiny, .btn-small) override font-size only. */
 .btn-primary {
+  padding: 6px 12px;
   background: var(--color-ink);
   color: var(--color-surface-raised);
   border: none;
   border-radius: 6px;
+  font-size: 0.875rem;
   cursor: pointer;
 }
 .btn-primary:hover:not(:disabled) { background: var(--color-ink-hover); }
 .btn-primary:disabled { background: var(--color-faint); cursor: not-allowed; }
 
-/* Canonical secondary button — same treatment everywhere it's used. */
+/* Canonical secondary button — same treatment everywhere it's used.
+   inline-flex + gap so icon-and-label buttons (App.vue's header) need no
+   extra class; it's inert on text-only buttons. */
 .btn-secondary {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
   padding: 6px 12px;
+  color: var(--color-ink);
   background: var(--color-surface-raised);
   border: 1px solid var(--color-rule);
   border-radius: 6px;
-  font-size: 0.8125rem;
+  font-size: 0.875rem;
   cursor: pointer;
 }
 .btn-secondary:hover { background: var(--color-surface); }
+
+/* Destructive variant of the secondary button. */
+.btn-danger {
+  color: var(--color-danger);
+  border-color: var(--color-danger);
+}
+.btn-danger:hover { background: var(--color-danger-bg); }
 
 /* Canonical notice/warning panel — single class for DriftBanner,
    SetupCard `.diagnose-panel`, FacetsView `.suggestions-panel`.
    Ponytail: three near-identical treatments existed; one class fixes it.
    Text colour lives here too so consumers don't have to override it. */
 .notice {
-  background: #fff7ed;
+  background: var(--color-notice-bg);
   border: 1px solid var(--color-notice-border);
   border-radius: 8px;
   padding: 10px 16px;
-  color: #7c2d12;
+  color: var(--color-notice-fg);
 }
 .notice code,
 .notice .drift-meta {

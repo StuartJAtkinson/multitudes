@@ -943,10 +943,6 @@ function entityName(id: string): string {
 }
 .error { color: var(--color-danger); }
 
-.btn-primary {
-  padding: 6px 12px;
-  font-size: 0.8125rem;
-}
 .overlap-panel { padding: 16px 24px; }
 .overlap-panel .muted { color: var(--color-faint); margin: 0 0 16px; max-width: 720px; }
 .overlap-status {

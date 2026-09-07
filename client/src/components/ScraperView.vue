@@ -263,11 +263,6 @@ textarea {
 }
 .hint-toggle { font-size: 0.875rem; color: var(--color-faint); }
 .depth-toggle { font-size: 0.875rem; color: var(--color-faint); display: flex; align-items: center; gap: 6px; }
-.btn-primary {
-  padding: 6px 12px;
-  font-size: 0.875rem;
-}
-
 .site-list, .page-list { list-style: none; padding: 0; margin: 0; }
 .site-item { padding: 8px 0; border-bottom: 1px solid var(--color-rule); }
 .site-item:last-child { border-bottom: 0; }

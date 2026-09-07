@@ -88,7 +88,7 @@ function handleRetry() {
           <button class="view-tab" :class="{ active: view === 'facets' }" @click="view = 'facets'">Facets</button>
           <button class="view-tab" :class="{ active: view === 'scraper' }" @click="view = 'scraper'">Scraper</button>
         </div>
-        <button class="setup-btn" @click="showSetup = true" title="Setup">
+        <button class="btn-secondary setup-btn" @click="showSetup = true" title="Setup">
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
             <circle cx="12" cy="12" r="3" />
             <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z" />
@@ -96,7 +96,7 @@ function handleRetry() {
           <span>Setup</span>
         </button>
         <span class="header-divider" />
-        <button class="export-btn" @click="handleExportJson" title="Export as JSON">
+        <button class="btn-secondary" @click="handleExportJson" title="Export as JSON">
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
             <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
             <polyline points="14 2 14 8 20 8" />
@@ -105,7 +105,7 @@ function handleRetry() {
           </svg>
           JSON
         </button>
-        <button class="export-btn" @click="handleExportHtml" title="Export as HTML Bookmark">
+        <button class="btn-secondary" @click="handleExportHtml" title="Export as HTML Bookmark">
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
             <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
             <polyline points="14 2 14 8 20 8" />
@@ -115,7 +115,7 @@ function handleRetry() {
           HTML
         </button>
         <span class="header-divider" />
-        <button class="import-btn danger" @click="handleClearItems" title="Delete every imported item">
+        <button class="btn-secondary btn-danger" @click="handleClearItems" title="Delete every imported item">
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
             <polyline points="3 6 5 6 21 6" />
             <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6" />
@@ -187,34 +187,8 @@ function handleRetry() {
   background: var(--color-ink);
   color: var(--color-surface-raised);
 }
-.export-btn,
-.import-btn,
-.setup-btn {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 6px 12px;
-  border: 1px solid var(--color-rule);
-  border-radius: 6px;
-  background: var(--color-surface-raised);
-  color: var(--color-ink);
-  cursor: pointer;
-  font-size: 0.875rem;
-}
-.export-btn:hover,
-.import-btn:hover,
-.setup-btn:hover {
-  background: var(--color-surface-hover);
-}
 .setup-btn svg {
   flex-shrink: 0;
-}
-.import-btn.danger {
-  color: var(--color-danger);
-  border-color: var(--color-danger);
-}
-.import-btn.danger:hover {
-  background: var(--color-danger-bg);
 }
 
 .init-overlay {
