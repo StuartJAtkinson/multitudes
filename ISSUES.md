@@ -1,7 +1,11 @@
 # Issues — multitudes (data-reclaimer)
 
+> Convention: `- [x]` means closed. A closed entry is never re-dispatched as work,
+> wherever it sits in this file — only `- [ ]` items under `## Open` are live.
+
 ## Resolved (recent)
 
+- [x] **Should the runner skip entries already marked `[x]`?** — Yes. Stated as a convention in the header above, so a closed entry is never re-dispatched regardless of which section it sits in. The trigger case (`ItemsTable.vue:204` `#fafbfc`) was already fixed in `a306edc` and needed no code change. *(resolved 2026-09-07)*
 - [x] **Setup page as single combined card under header cog** — Cog icon in `App.vue` header opens `SetupView` modal; one `SetupCard` per source from `auth/sources.ts` (10 sources). Card renders either token input fields or an OAuth Connect button based on `source.kind`. Status pill flips after `POST /api/setup/credentials/:source`. *(resolved 2026-07-23)*
 - [x] **Add Mastodon / Reddit / X / Spotify + YouTube "Save for later" connectors** — `connectors/mastodon.ts` (favourites + followed accounts), `connectors/reddit.ts` (subs + saved via OAuth), `connectors/x.ts` (PKCE scaffolded, bookmarks + liked + follows), `connectors/spotify.ts` (followed artists + saved tracks + token refresh), `connectors/youtube_watchlater.ts` (reuses Google OAuth, pulls `playlistItems?playlistId=WL`). All flat one-file-per-source. `source_type` enum extended in migration `003`. *(resolved 2026-07-23)*
 - [x] **Strict two-kind taxonomy on `items` (following vs consumable)** — `items.kind VARCHAR(16) NOT NULL DEFAULT 'consumable' CHECK IN ('following','consumable')` added in `db/003_oauth_and_kind.sql`. Kind decided inside each connector at write time; legacy rows backfilled (`github_star`, `youtube_subscription`, `bluesky_follow` → `following`). Index `idx_items_kind` added. *(resolved 2026-07-23)*
