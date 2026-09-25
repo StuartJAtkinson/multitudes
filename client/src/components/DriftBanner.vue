@@ -50,6 +50,7 @@ onUnmounted(() => window.removeEventListener('multitudes:data-changed', onDataCh
 
 <template>
   <div v-if="loading && sources.length === 0" class="notice drift-banner muted">Loading drift…</div>
+  <div v-else-if="loading" class="notice drift-banner muted">Refreshing drift…</div>
   <div
     v-for="s in sources.filter((x) => x.removed > 0)"
     v-else-if="sources.length > 0"
