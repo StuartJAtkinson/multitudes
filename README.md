@@ -16,7 +16,7 @@ A personal homelab tool that ingests digital footprint — favourites, bookmarks
    - Mastodon (followed accounts + favourites)
    - Reddit (subscribed subreddits + saved posts)
    - X / Twitter (following + bookmarks + likes)
-   - Spotify (followed artists + liked tracks + saved podcasts)
+   - Spotify (followed artists + liked tracks)
    - Pocket (CSV export)
    - Wallabag (JSON export)
    - OPML/RSS subscriptions (blogs, podcasts, YouTube channel feeds)
@@ -140,6 +140,7 @@ Each connector decides kind at write time. Legacy rows from the pre-Setup import
 | Per-facet provisioning dossier export (JSON + HTML) | ✅ done |
 | Automated OAuth provisioning per platform (consumes the dossier — `npm run provision` opens parallel sign-up tabs; `npm run provision:email` adds Fastmail JMAP identities per facet) | ✅ done |
 | Rich-identity scraper (Playwright, persistent Chromium; DOM-tree extraction → `identity_observations`) | ✅ MVP done |
+| Wikidata-backed entity resolution (`entities.wikidata_qid`; entity table shows QID as a monospaced link to wikidata.org; bulk pass: `npm run resolve:wikidata`) | ✅ done |
 | Importers: Pocket, Wallabag, OPML/RSS (blogs, podcasts, YouTube channels) | ✅ done |
 | Facet overlap heatmap (`GET /api/facets/overlap`, shared-host matrix) | ✅ done |
 
