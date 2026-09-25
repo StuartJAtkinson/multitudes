@@ -31,7 +31,8 @@ Semantic states (paired bg / border / strong where applicable):
 Notice family (warm warning panels):
 - `--color-notice-border: #fed7aa`
 - `--color-notice-meta: #9a3412`
-- (bg `#fff7ed`, text `#7c2d12` — pending tokenization, see ISSUES.md)
+- `--color-notice-bg: #fff7ed` (paired with the border)
+- `--color-notice-fg: #7c2d12` (panel text; meta above is for `<code>`/`.drift-meta`)
 
 Scrollbar:
 - `--color-scrollbar-track / -thumb / -thumb-hover`
@@ -128,7 +129,3 @@ Headings (`h1`/`h2`/`h3`) use `'Georgia', serif` weight 400 across App.vue, Setu
 ## Off-token surfaces (intentional)
 
 `sourceMeta.ts` — per-source brand colours for `.src-pill`. Deliberately NOT in `:root`; the comment in `style.css` is explicit about this.
-
-## Off-token surfaces (off-token by oversight, not by design)
-
-The `.notice` base bg/fg in `style.css` (`#fff7ed` / `#7c2d12`) and the `.btn-primary` padding/font-size re-declared in three component scoped blocks (FacetsView, ScraperView, SetupCard) — see ISSUES.md for fixes.

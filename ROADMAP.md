@@ -14,7 +14,7 @@ is mechanical.
 - [x] Mastodon (followed + favourites)
 - [x] Reddit (subscribed + saved)
 - [x] X / Twitter (following + bookmarks + likes)
-- [x] Spotify (followed artists + liked tracks + saved podcasts)
+- [x] Spotify (followed artists + liked tracks)
 - [x] Setup page — single combined credential store (token OR OAuth per source, AES-GCM at rest)
 
 ## Phase 2 — Model & cluster
