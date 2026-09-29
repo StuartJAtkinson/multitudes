@@ -93,7 +93,7 @@ function fmtDate(d: Date | string) {
     <div v-if="loading" class="loading">Loading items…</div>
     <div v-else-if="error" class="error">Failed to load: {{ error }}</div>
     <div v-else-if="items.length === 0" class="empty">
-      No items yet. Use the import buttons above to pull data from a source.
+      No items yet. Open Setup (cog icon, top-right) to configure a source, then click Connect or Upload &amp; import.
     </div>
 
     <!-- Dedup OFF: one row per item -->
