@@ -77,7 +77,7 @@ function handleRetry() {
         <h1>Multitudes</h1>
         <p v-if="initError" class="init-error">Error: {{ initError }}</p>
         <p v-else>Loading…</p>
-        <button v-if="initError" @click="handleRetry">Retry</button>
+        <button v-if="initError" class="btn-secondary" @click="handleRetry">Retry</button>
       </div>
     </div>
 
@@ -212,12 +212,5 @@ function handleRetry() {
 .init-error {
   color: var(--color-danger);
   margin-bottom: 12px;
-}
-.init-content button {
-  padding: 6px 12px;
-  border: 1px solid var(--color-rule);
-  border-radius: 6px;
-  background: var(--color-surface-raised);
-  cursor: pointer;
 }
 </style>
