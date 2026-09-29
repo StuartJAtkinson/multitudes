@@ -117,9 +117,9 @@ Every "Dismiss / Accept" / "Cancel / Save" / "Close / Refresh" pair uses `displa
 ## Button hierarchy
 
 - **Primary** (`.btn-primary`, `--color-ink` bg / `--color-surface-raised` text). Default `padding: 6px 12px`, `font-size: 0.875rem`. Hover `--color-ink-hover`. Disabled `--color-faint`.
-- **Secondary** (`.btn-secondary`, `--color-surface-raised` bg / `--color-rule` border). Hover `--color-surface`.
+- **Secondary** (`.btn-secondary`, `--color-surface-raised` bg / `--color-rule` border). Hover `--color-surface-hover`.
 - **Danger** (`.btn-danger`, `--color-danger` text / border). Hover `--color-danger-bg`. Inherits from `.actions button` in SetupCard.
-- **Icon** (`.btn-icon`, 24×24 square, `--color-faint`). Hover `--color-surface`. Used for the queue-row "×" in ScraperView.
+- **Icon** (`.btn-icon`, 24×24 square, `--color-faint`). Hover `--color-surface-hover`. Used for the queue-row "×" in ScraperView.
 - **Row action** (`.row-action`, inline, `--color-faint` text, 3px radius). Hover `--color-rule` background + `--color-ink` text. `.danger` variant: hover `--color-danger` bg + `--color-surface-raised` text. Used for facet row ✎/× and entity row ✎/↩.
 
 ## Typography accent
