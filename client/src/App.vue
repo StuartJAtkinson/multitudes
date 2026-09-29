@@ -182,7 +182,7 @@ function handleRetry() {
   font-size: 0.875rem;
   cursor: pointer;
 }
-.view-tab:hover { background: var(--color-surface); }
+.view-tab:hover { background: var(--color-surface-hover); }
 .view-tab.active {
   background: var(--color-ink);
   color: var(--color-surface-raised);

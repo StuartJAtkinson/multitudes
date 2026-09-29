@@ -310,7 +310,7 @@ textarea {
   cursor: pointer;
   color: var(--color-faint);
 }
-.btn-icon:hover { background: var(--color-surface); }
+.btn-icon:hover { background: var(--color-surface-hover); }
 
 .site-action {
   display: flex;
