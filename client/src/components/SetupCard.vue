@@ -224,8 +224,8 @@ function lastImportLabel(): string | null {
       </div>
       <div class="actions">
         <button class="btn-primary" @click="save">Save</button>
-        <button v-if="configured" @click="test" :disabled="testing">{{ testing ? 'Testing…' : 'Test' }}</button>
-        <button v-if="configured" class="btn-danger" @click="clear">Forget</button>
+        <button v-if="configured" class="btn-secondary" @click="test" :disabled="testing">{{ testing ? 'Testing…' : 'Test' }}</button>
+        <button v-if="configured" class="btn-secondary btn-danger" @click="clear">Forget</button>
       </div>
     </template>
 
@@ -250,8 +250,8 @@ function lastImportLabel(): string | null {
       <div class="actions">
         <button v-if="!configured" class="btn-primary" @click="connect">Connect</button>
         <template v-else>
-          <button @click="test" :disabled="testing">{{ testing ? 'Testing…' : 'Test' }}</button>
-          <button class="btn-danger" @click="clear">Forget</button>
+          <button class="btn-secondary" @click="test" :disabled="testing">{{ testing ? 'Testing…' : 'Test' }}</button>
+          <button class="btn-secondary btn-danger" @click="clear">Forget</button>
         </template>
         <button v-if="hasTokenFallback && !configured" class="btn-secondary btn-tiny" @click="showTokenFallback = !showTokenFallback">
           {{ showTokenFallback ? 'Hide token input' : 'Or paste a token' }}
@@ -363,35 +363,13 @@ function lastImportLabel(): string | null {
   gap: 8px;
   align-items: center;
 }
-.actions button {
-  padding: 6px 12px;
-  border: 1px solid var(--color-rule);
-  border-radius: 6px;
-  background: var(--color-surface-raised);
-  cursor: pointer;
-  font-size: 0.875rem;
-}
-.actions button:hover:not(:disabled) {
-  background: var(--color-surface-hover);
-}
+/* Disabled treatment for the actions row: .btn-primary has its own :disabled
+   rule (grey bg + not-allowed) but no opacity; .btn-secondary has no :disabled
+   rule. Keep just this row-scoped rule so every button in .actions shares one
+   disabled look. */
 .actions button:disabled {
   opacity: 0.5;
   cursor: not-allowed;
-}
-.actions button.btn-primary {
-  background: var(--color-ink);
-  color: var(--color-surface-raised);
-  border-color: var(--color-ink);
-}
-.actions button.btn-primary:hover:not(:disabled) {
-  background: var(--color-ink-hover);
-}
-.actions button.btn-danger {
-  color: var(--color-danger);
-  border-color: var(--color-danger);
-}
-.actions button.btn-danger:hover:not(:disabled) {
-  background: var(--color-danger-bg);
 }
 .last-import {
   margin: 0;

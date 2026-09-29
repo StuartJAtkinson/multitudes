@@ -321,7 +321,7 @@ function entityName(id: string): string {
 
       <div class="sidebar-actions">
         <button
-          class="btn-suggest"
+          class="btn-primary btn-suggest"
           :disabled="suggesting || unassigned.length === 0 || !hasAnchors"
           :title="suggestTitle"
           @click="suggest"
@@ -667,19 +667,13 @@ function entityName(id: string): string {
 }
 
 .sidebar-actions { margin-top: auto; padding-top: 12px; }
+/* Sidebar CTA: pair .btn-primary (global) with .btn-suggest for the
+   sidebar-only overrides (full width, taller padding, smooth hover). */
 .btn-suggest {
   width: 100%;
   padding: 10px 12px;
-  background: var(--color-ink);
-  color: var(--color-surface-raised);
-  border: none;
-  border-radius: 6px;
-  font-size: 0.875rem;
-  cursor: pointer;
   transition: background 0.2s;
 }
-.btn-suggest:hover:not(:disabled) { background: var(--color-ink-hover); }
-.btn-suggest:disabled { background: var(--color-faint); cursor: not-allowed; }
 .suggest-hint {
   font-size: 0.75rem;
   color: var(--color-faint);
