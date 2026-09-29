@@ -680,7 +680,6 @@ function entityName(id: string): string {
   margin: 8px 0 0;
   line-height: 1.3;
 }
-.suggest-hint.subtle { color: var(--color-faint); }
 .suggest-hint code {
   font-family: ui-monospace, SFMono-Regular, monospace;
   font-size: 0.7rem;

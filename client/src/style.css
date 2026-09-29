@@ -87,7 +87,7 @@
   font-size: 0.875rem;
   cursor: pointer;
 }
-.btn-secondary:hover { background: var(--color-surface); }
+.btn-secondary:hover { background: var(--color-surface-hover); }
 
 /* Destructive variant of the secondary button. */
 .btn-danger {
@@ -215,7 +215,7 @@ textarea {
 /* Selection */
 ::selection {
   background: var(--color-accent);
-  color: white;
+  color: var(--color-surface-raised);
 }
 
 /* Utility classes */
