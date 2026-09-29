@@ -24,7 +24,9 @@
 
 ## Open
 
-
+- [ ] **Scoped button CSS re-declares the canonical global button rules (consolidate)** — `client/src/components/FacetsView.vue:670-682` `.btn-suggest` re-implements `.btn-primary` byte-for-byte (dark ink bg, raised text, 6px radius, 0.875rem font, hover + disabled treatment); `client/src/components/SetupCard.vue:361-395` `.actions button` + its `.btn-primary`/`.btn-danger` sub-rules redeclare `.btn-secondary` / `.btn-primary` / `.btn-danger` (same radius, padding, font-size, hover treatment, and border colours already in `client/src/style.css:63-97`). Same fix pattern as the 2026-09-06 resolutions for `.btn-primary` re-declaration in FacetsView/ScraperView and `.btn-secondary` re-declaration in App.vue/SetupView: put the canonical classes on the buttons, delete the scoped overrides.
+- [ ] **Off-token / no-op CSS in `style.css` and `FacetsView.vue`** — `client/src/style.css:90` `.btn-secondary:hover { background: var(--color-surface); }` should use the existing `--color-surface-hover` (line 23, declared for exactly this purpose, already used by SetupCard's `.actions button:hover` on line 375 — the two now diverge); `client/src/style.css:217-219` `::selection { ... color: white; }` should be `var(--color-surface-raised)` like the rest of the file (the `.btn-primary` text colour on the line above uses the same token); `client/src/components/FacetsView.vue:689` `.suggest-hint.subtle { color: var(--color-faint); }` is a no-op — the base `.suggest-hint` on line 685 already sets `color: var(--color-faint)`, so the `.subtle` class does nothing. *(found 2026-09-29)*
+- [ ] **`App.vue`'s setup-cog SVG is `width="18" height="18"` while every other header-button SVG is `width="16" height="16"`** — `client/src/App.vue:92` (setup) vs `:100` (JSON) / `:109` (HTML) / `:119` (Clear). One button out of four in the same header row renders its icon 12.5% larger than its siblings. *(found 2026-09-29)*
 
 ### Scraper (Phase 4 — Playwright-driven rich-identity scraper, MVP shipped 2026-08-16)
 
