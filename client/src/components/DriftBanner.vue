@@ -60,7 +60,7 @@ onUnmounted(() => window.removeEventListener('multitudes:data-changed', onDataCh
     <div class="drift-summary">
       <strong>{{ sourceLabel(s.source_type) }}</strong>:
       {{ s.removed }} {{ s.removed === 1 ? 'item' : 'items' }} no longer upstream
-      <button class="link" @click="toggle(s)">{{ s.expanded ? 'hide' : 'show' }}</button>
+      <button class="link" @click="toggle(s)">{{ s.expanded ? 'Hide' : 'Show' }}</button>
     </div>
     <ul v-if="s.expanded" class="drift-list">
       <li v-if="s.loading">Loading…</li>
