@@ -61,7 +61,7 @@ Deliberate `px` font-sizes (icon glyphs that shouldn't scale with browser font-s
 
 ## Border-radius scale
 
-- `3px` — chip / code / tag inline
+- `3px` — chip / code / tag inline (`.obs-kind`, `.seed-overflow` `<code>`, `.suggestions-meta` `<code>`, `.empty-suggestions-msg` `<code>`, `.settings-hint` `<code>`, `.diagnose-panel` `<code>`)
 - `4px` — `.btn-icon`, `.email-value`, `.seed-list`, `.facet-list li`, `.row-action`
 - `6px` — buttons, cards, forms, `.new-facet-form`, `.suggestion-item`, `.dedupe-item`, `.token-fallback`, `.drift-banner`-inner
 - `8px` — larger cards + panels (`.facet-settings`, `.card` ScraperView, `.dedupe-panel`, `.notice`, `.overlap-status`)
@@ -106,13 +106,15 @@ Per CONSIDERATIONS resolution 2026-09-04: `.dedupe-panel`, `.dedupe-item`, `.tok
 - `.src-pill` (ItemsTable) — `10px` radius, per-source brand colours from `sourceMeta.ts` (intentional, NOT tokenized)
 - `.kind-pill` (FacetsView entity kinds) — `999px`, four hues: `.person` info, `.business` warning, `.product` success, `.media` pink
 - `.dedupe-confidence` (FacetsView) — three hues: `.confidence-high` success, `.confidence-medium` warning, `.confidence-wikidata` violet
-- `.obs-kind` (ScraperView) — four hues mirroring `.kind-pill`: `.follow` info, `.like` danger, `.saved` warning, `.profile_meta` violet
+- `.obs-kind` (ScraperView) — `3px` radius, four hues mirroring `.kind-pill`: `.follow` info, `.like` danger, `.saved` warning, `.profile_meta` violet
 - `.status-pill` (SetupCard) — `.ok` success, `.none` neutral faint
 
 ## Trailing action groups
 
 Every "Dismiss / Accept" / "Cancel / Save" / "Close / Refresh" pair uses `display: flex; gap: 6px; justify-content: flex-end`. Applies to:
-- `.new-facet-actions`, `.suggestion-actions`, `.modal-footer`, `.add-actions` (ScraperView), `.actions` (SetupCard).
+- `.new-facet-actions` (FacetsView), `.suggestion-actions` (FacetsView), `.modal-footer` (SetupView), `.actions` (SetupCard).
+
+`ScraperView`'s `.add-actions` is **not** a trailing action group — it's a toolbar (`.hint-toggle` + `.depth-toggle` + primary button) laid out with `display: flex; justify-content: space-between`.
 
 ## Button hierarchy
 
@@ -120,6 +122,7 @@ Every "Dismiss / Accept" / "Cancel / Save" / "Close / Refresh" pair uses `displa
 - **Secondary** (`.btn-secondary`, `--color-surface-raised` bg / `--color-rule` border). Hover `--color-surface-hover`.
 - **Danger** (`.btn-danger`, `--color-danger` text / border). Hover `--color-danger-bg`. Inherits from `.actions button` in SetupCard.
 - **Icon** (`.btn-icon`, 24×24 square, `--color-faint`). Hover `--color-surface-hover`. Used for the queue-row "×" in ScraperView.
+- **Round icon** (`.icon-btn`, 28×28 circle, `50%` radius, `--color-faint` via 1px rule + `--color-rule` border). Used for the sidebar "+" new-facet button in FacetsView.
 - **Row action** (`.row-action`, inline, `--color-faint` text, 3px radius). Hover `--color-rule` background + `--color-ink` text. `.danger` variant: hover `--color-danger` bg + `--color-surface-raised` text. Used for facet row ✎/× and entity row ✎/↩.
 
 ## Typography accent
