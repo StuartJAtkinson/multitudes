@@ -1,5 +1,13 @@
 # Roadmap — Multitudes
 
+> **Auto Continue reads this file.** The `feature` phase takes the first unchecked
+> `- [ ]` line below as its whole brief and ticks it by exact text, so milestones and
+> phases are headings and every slice is one commit-sized, self-contained line.
+> **Human-only** items carry no checkbox, so Auto never picks them up.
+
+**Now:** no milestone queued — Phases 1–4 are shipped. Reviewed 2026-10-09: nothing
+documented-but-unbuilt remains; the open ISSUES.md items are cosmetic drift.
+
 Ingests your digital footprint (bookmarks, stars, follows, subscriptions) and
 splits it across your identity facets, so a future de-platforming/account-split
 is mechanical.
