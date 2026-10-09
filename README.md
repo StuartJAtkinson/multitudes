@@ -144,7 +144,7 @@ Each connector decides kind at write time. Legacy rows from the pre-Setup import
 | Importers: Pocket, Wallabag, OPML/RSS (blogs, podcasts, YouTube channels) | ✅ done |
 | Facet overlap heatmap (`GET /api/facets/overlap`, shared-host matrix) | ✅ done |
 
-See `ISSUES.md` for the open items and `.gsd/REQUIREMENTS.md` for the full capability contract.
+See [ROADMAP.md](ROADMAP.md) for what is planned and `.gsd/REQUIREMENTS.md` for the full capability contract.
 
 ## MCP
 
