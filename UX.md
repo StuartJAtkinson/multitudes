@@ -90,11 +90,11 @@ Padding for primary surfaces:
 ## Notice panel pattern
 
 `.notice` (global) is the canonical warm warning panel. Three semantic variants:
-- **default** — orange bg `#fff7ed`, `--color-notice-border`, text `#7c2d12`
+- **default** — `--color-notice-bg` + `--color-notice-border` + `--color-notice-fg` text, `8px` radius, `10px 16px` padding
 - **`.notice.error`** (ScraperView) — `--color-danger-bg` + `--color-danger-border` + `--color-danger-strong` text
 - **`.notice.muted`** (DriftBanner loading state) — `--color-surface` + `--color-rule` border + `--color-faint` text + italic
 
-Used by `DriftBanner`, `SetupCard .diagnose-panel`, `FacetsView .suggestions-panel`.
+Used by `DriftBanner`, `SetupCard .diagnose-panel`, `FacetsView .suggestions-panel`, `ScraperView .site-action`.
 
 ## Nested-info panel pattern (cool-tinted, now collapsed to neutral)
 
@@ -112,7 +112,9 @@ Per CONSIDERATIONS resolution 2026-09-04: `.dedupe-panel`, `.dedupe-item`, `.tok
 ## Trailing action groups
 
 Every "Dismiss / Accept" / "Cancel / Save" / "Close / Refresh" pair uses `display: flex; gap: 6px; justify-content: flex-end`. Applies to:
-- `.new-facet-actions` (FacetsView), `.suggestion-actions` (FacetsView), `.modal-footer` (SetupView), `.actions` (SetupCard).
+- `.new-facet-actions` (FacetsView), `.suggestion-actions` (FacetsView), `.modal-footer` (SetupView).
+
+`SetupCard`'s `.actions` is **not** a trailing group either — it's a left-aligned card toolbar (`display: flex; gap: 6px; align-items: center`), primary first (Save / Connect / Upload & import), then Test, then Forget.
 
 `ScraperView`'s `.add-actions` is **not** a trailing action group — it's a toolbar (`.hint-toggle` + `.depth-toggle` + primary button) laid out with `display: flex; justify-content: space-between`.
 
