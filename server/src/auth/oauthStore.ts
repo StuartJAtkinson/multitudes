@@ -23,12 +23,24 @@ if (!KEY_HEX || Buffer.from(KEY_HEX, 'hex').length !== 32) {
 }
 const KEY: Buffer = Buffer.from(KEY_HEX, 'hex');
 
-export async function saveToken(source: string, payload: Record<string, unknown>): Promise<void> {
+// Pure crypto halves, split out so oauthStore.test.ts can check them without a DB.
+export function encrypt(payload: Record<string, unknown>): { ct: Buffer; iv: Buffer; authTag: Buffer } {
   const iv = randomBytes(12);
   const cipher = createCipheriv(ALGO, KEY, iv);
   const plaintext = Buffer.from(JSON.stringify(payload), 'utf-8');
   const ct = Buffer.concat([cipher.update(plaintext), cipher.final()]);
-  const authTag = cipher.getAuthTag();
+  return { ct, iv, authTag: cipher.getAuthTag() };
+}
+
+export function decrypt(ct: Buffer, iv: Buffer, authTag: Buffer): Record<string, unknown> {
+  const decipher = createDecipheriv(ALGO, KEY, iv);
+  decipher.setAuthTag(authTag);
+  const pt = Buffer.concat([decipher.update(ct), decipher.final()]);
+  return JSON.parse(pt.toString('utf-8')) as Record<string, unknown>;
+}
+
+export async function saveToken(source: string, payload: Record<string, unknown>): Promise<void> {
+  const { ct, iv, authTag } = encrypt(payload);
 
   await query(
     `INSERT INTO oauth_tokens (source, encrypted_blob, iv, auth_tag)
@@ -54,10 +66,7 @@ export async function loadToken(source: string): Promise<Record<string, unknown>
   if (rows.length === 0) return null;
 
   const { encrypted_blob, iv, auth_tag } = rows[0];
-  const decipher = createDecipheriv(ALGO, KEY, iv);
-  decipher.setAuthTag(auth_tag);
-  const pt = Buffer.concat([decipher.update(encrypted_blob), decipher.final()]);
-  return JSON.parse(pt.toString('utf-8')) as Record<string, unknown>;
+  return decrypt(encrypted_blob, iv, auth_tag);
 }
 
 export async function deleteToken(source: string): Promise<void> {
