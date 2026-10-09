@@ -248,7 +248,7 @@ textarea {
   width: 100%;
   font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
   font-size: 0.875rem;
-  padding: 8px;
+  padding: 8px 10px;
   border: 1px solid var(--color-rule);
   border-radius: 6px;
   resize: vertical;

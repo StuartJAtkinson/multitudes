@@ -346,7 +346,7 @@ function entityName(id: string): string {
           <template v-else-if="selectedIsOverlap">Facet overlaps</template>
           <template v-else>Unassigned</template>
         </h1>
-        <span v-if="!selectedIsAllItems && !selectedIsOverlap" class="entity-count">{{ selectedEntities.length }} entities</span>
+        <span v-if="!selectedIsAllItems && !selectedIsOverlap" class="entity-count">{{ selectedEntities.length }} {{ selectedEntities.length === 1 ? 'entity' : 'entities' }}</span>
       </header>
 
       <section v-if="selectedIsOverlap" class="overlap-panel">
@@ -367,14 +367,14 @@ function entityName(id: string): string {
             <thead>
               <tr>
                 <th></th>
-                <th v-for="f in overlap.facets" :key="f.id" :title="`${f.name} (${f.entityCount} entities)`">
+                <th v-for="f in overlap.facets" :key="f.id" :title="`${f.name} (${f.entityCount} ${f.entityCount === 1 ? 'entity' : 'entities'})`">
                   {{ f.name }}
                 </th>
               </tr>
             </thead>
             <tbody>
               <tr v-for="(row, i) in overlap.matrix" :key="i">
-                <th :title="`${overlap.facets[i]!.name} (${overlap.facets[i]!.entityCount} entities)`">
+                <th :title="`${overlap.facets[i]!.name} (${overlap.facets[i]!.entityCount} ${overlap.facets[i]!.entityCount === 1 ? 'entity' : 'entities'})`">
                   {{ overlap.facets[i]!.name }}
                 </th>
                 <td
@@ -605,7 +605,7 @@ function entityName(id: string): string {
 }
 .new-facet-form input[type="text"] {
   width: 100%;
-  padding: 8px;
+  padding: 8px 10px;
   border: 1px solid var(--color-rule);
   border-radius: 6px;
   font-size: 0.875rem;
@@ -722,6 +722,7 @@ function entityName(id: string): string {
 .suggestions-header { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 8px; }
 .suggestions-header h3 { margin: 0; font-size: 1rem; }
 .suggestions-meta { font-size: 0.75rem; color: var(--color-notice-meta); }
+.empty-suggestions .suggestions-meta { color: var(--color-faint); }
 .suggestion-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
 .suggestion-item {
   background: var(--color-surface-raised);
@@ -737,7 +738,7 @@ function entityName(id: string): string {
   font-size: 0.75rem;
   padding: 2px 8px;
   background: var(--color-rule);
-  border-radius: 12px;
+  border-radius: 6px;
   color: var(--color-muted);
 }
 .entity-chip.more { background: transparent; color: var(--color-faint); }
@@ -787,7 +788,7 @@ function entityName(id: string): string {
   font-size: 0.75rem;
   padding: 2px 8px;
   background: var(--color-surface);
-  border-radius: 12px;
+  border-radius: 6px;
   color: var(--color-muted);
 }
 

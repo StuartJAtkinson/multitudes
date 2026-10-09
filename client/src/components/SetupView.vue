@@ -40,8 +40,8 @@ watch(() => props.open, (v) => { if (v) void setup.refresh(); });
           </div>
         </div>
         <div class="modal-footer">
-          <button class="btn-primary" @click="setup.refresh">Refresh status</button>
           <button class="btn-secondary" @click="emit('close')">Close</button>
+          <button class="btn-primary" @click="setup.refresh">Refresh status</button>
         </div>
       </div>
     </div>

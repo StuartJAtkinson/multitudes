@@ -131,7 +131,7 @@ async function clear() {
     toast.showToast(`${props.source.label} cleared`, 'success');
     emit('changed');
   } else {
-    toast.showToast(`Failed to clear ${props.source.label}`, 'error');
+    toast.showToast(`Clear failed: ${props.source.label}`, 'error');
   }
 }
 
@@ -360,7 +360,7 @@ function lastImportLabel(): string | null {
 }
 .actions {
   display: flex;
-  gap: 8px;
+  gap: 6px;
   align-items: center;
 }
 /* Disabled treatment for the actions row: .btn-primary has its own :disabled
@@ -377,7 +377,8 @@ function lastImportLabel(): string | null {
   color: var(--color-faint);
 }
 
-.btn-tiny { font-size: 0.7rem !important; padding: 4px 8px !important; }
+.btn-tiny { font-size: 0.7rem !important; padding: 4px 10px !important; }
+.settings-hint { font-size: 0.7rem; color: var(--color-faint); margin: 0; }
 
 .diagnose-panel {
   /* Visual surface + radius + padding + text colour come from the global
