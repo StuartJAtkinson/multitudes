@@ -1,1 +1,1 @@
-
+- Headings drift: `ScraperView.vue:245` h2 is sans-serif weight 600 and `FacetsView.vue:723` `.suggestions-header h3` is sans-serif bold, while all other h1/h2/h3 are Georgia weight 400. Should these two become Georgia 400, or should sans-serif 600 be documented as a second heading style for card and panel titles?

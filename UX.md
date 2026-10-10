@@ -131,6 +131,8 @@ Every "Dismiss / Accept" / "Cancel / Save" / "Close / Refresh" pair uses `displa
 
 Headings (`h1`/`h2`/`h3`) use `'Georgia', serif` weight 400 across App.vue, SetupView, SetupCard, and FacetsView. Body / UI text uses the inherited system stack.
 
+Exceptions in the code today: ScraperView's card `h2` (sans, weight 600) and FacetsView `.suggestions-header h3` (sans, default bold) do not use Georgia. `.observations h3` (ScraperView) is a small-caps-style label (0.8125rem, 600, uppercase, `--color-faint`), not a heading face.
+
 ## Off-token surfaces (intentional)
 
 `sourceMeta.ts` — per-source brand colours for `.src-pill`. Deliberately NOT in `:root`; the comment in `style.css` is explicit about this.
