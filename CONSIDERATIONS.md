@@ -1,1 +1,0 @@
-- Heading faces rendered side by side in `shots/heading-faces.png`: A keeps sans-serif bold for the ScraperView card h2 and the FacetsView suggestions h3; B switches both to Georgia 400 to match every other heading. A or B?

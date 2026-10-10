@@ -131,7 +131,7 @@ Every "Dismiss / Accept" / "Cancel / Save" / "Close / Refresh" pair uses `displa
 
 Headings (`h1`/`h2`/`h3`) use `'Georgia', serif` weight 400 across App.vue, SetupView, SetupCard, and FacetsView. Body / UI text uses the inherited system stack.
 
-Exceptions in the code today: ScraperView's card `h2` (sans, weight 600) and FacetsView `.suggestions-header h3` (sans, default bold) do not use Georgia. `.observations h3` (ScraperView) is a small-caps-style label (0.8125rem, 600, uppercase, `--color-faint`), not a heading face.
+Second heading style — **card / panel titles** (decided 2026-10-10, option A in `shots/heading-faces.png`): inherited sans stack, bold (600–700). Used by ScraperView's card `h2` (1.125rem, 600) and FacetsView `.suggestions-header h3` (1rem, default bold). Page, modal, sidebar and SetupCard titles stay Georgia 400. `.observations h3` (ScraperView) is a small-caps-style label (0.8125rem, 600, uppercase, `--color-faint`), not a heading face.
 
 ## Off-token surfaces (intentional)
 
