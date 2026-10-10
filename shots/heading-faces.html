@@ -1,0 +1,31 @@
+<!doctype html>
+<!-- Source for shots/heading-faces.png. Tokens copied from client/src/style.css :root.
+     Re-render: chrome --headless --screenshot=shots/heading-faces.png --window-size=1000,620 shots/heading-faces.html -->
+<html><head><meta charset="utf-8"><style>
+:root{--ink:#1a1a1a;--faint:#666;--rule:#e5e5e5;--surface:#fafafa;--raised:#fff;--nbg:#fff7ed;--nborder:#fed7aa;--nfg:#7c2d12;--nmeta:#9a3412}
+body{margin:0;padding:20px;background:var(--surface);color:var(--ink);font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Oxygen,Ubuntu,Cantarell,'Georgia','Times New Roman',serif}
+.cols{display:grid;grid-template-columns:1fr 1fr;gap:20px}
+.label{font-size:.75rem;text-transform:uppercase;letter-spacing:.04em;color:var(--faint);margin:0 0 8px}
+.ref{background:var(--raised);border:1px solid var(--rule);border-radius:12px;padding:20px 22px;margin-bottom:16px}
+.ref h3{font-family:Georgia,serif;font-weight:400;font-size:1.05rem;margin:0}
+.card{background:var(--raised);border:1px solid var(--rule);border-radius:8px;padding:16px;margin-bottom:16px}
+.card h2{margin:0 0 8px;font-size:1.125rem}
+.card p{color:var(--faint);font-size:.875rem;margin:0}
+.notice{background:var(--nbg);border:1px solid var(--nborder);border-radius:8px;padding:10px 16px;color:var(--nfg)}
+.hdr{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:8px}
+.notice h3{margin:0;font-size:1rem}
+.meta{font-size:.75rem;color:var(--nmeta)}
+.notice p{margin:0;font-size:.875rem}
+.a h2{font-weight:600}.a .notice h3{font-weight:700}
+.b h2,.b .notice h3{font-family:Georgia,serif;font-weight:400}
+</style></head><body>
+<p class="label">Reference: existing Georgia 400 heading (SetupCard h3)</p>
+<div class="ref"><h3>GitHub stars</h3></div>
+<div class="cols">
+<div class="a"><p class="label">A — today: sans-serif bold</p>
+<div class="card"><h2>Add sites to scrape</h2><p>Paste one URL per line. The worker opens each in a persistent browser.</p></div>
+<div class="notice"><div class="hdr"><h3>Suggested facets</h3><span class="meta">llm · 4 groups</span></div><p>Work · Music · Climbing · Family</p></div></div>
+<div class="b"><p class="label">B — aligned: Georgia 400</p>
+<div class="card"><h2>Add sites to scrape</h2><p>Paste one URL per line. The worker opens each in a persistent browser.</p></div>
+<div class="notice"><div class="hdr"><h3>Suggested facets</h3><span class="meta">llm · 4 groups</span></div><p>Work · Music · Climbing · Family</p></div></div>
+</div></body></html>
