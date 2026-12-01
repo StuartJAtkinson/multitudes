@@ -75,11 +75,13 @@ The sign-up URL map is inlined in `scripts/provision.ts` (small, stable list; ad
 `npm run provision:email` creates one JMAP identity per facet against Fastmail via the JMAP API, then defers to `provision` for the per-channel tabs. Single Fastmail inbox, per-facet sender addresses (`personal@<your-domain>`, `music@<your-domain>`, …) so registration forms get a real, working mailbox that funnels into one place.
 
 ```bash
-FASTMAIL_API_TOKEN=<token> \
+FASTMAIL_API_TOKEN=<token> DOMAIN_FOR_FACETS=example.com \
   npm run provision:email -- --facet "Personal"   # dry-run by default
-FASTMAIL_API_TOKEN=<token> \
+FASTMAIL_API_TOKEN=<token> DOMAIN_FOR_FACETS=example.com \
   npm run provision:email -- --facet "Personal" --apply
 ```
+
+`DOMAIN_FOR_FACETS` is the mail domain the facet identities use (`personal@example.com`, `music@example.com`, …). It is required.
 
 Setup:
 

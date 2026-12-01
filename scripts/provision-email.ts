@@ -28,7 +28,7 @@ import { stdin as input, stdout as output } from 'node:process';
 const API = process.env.API_BASE || 'http://localhost:3001/api';
 const FASTMAIL_API = 'https://api.fastmail.com/jmap/api'; // session API
 const TOKEN = process.env.FASTMAIL_API_TOKEN || '';
-const DOMAIN = process.env.DOMAIN_FOR_FACETS || 'example.com';
+const DOMAIN = process.env.DOMAIN_FOR_FACETS || '';
 const STATE_FILE = 'state/fastmail-identities.json';
 
 interface Args { apply: boolean; skipVerify: boolean; facet?: string; launchProvisionTabs: boolean }
@@ -65,7 +65,7 @@ function printHelp(): void {
 
 Required env:
   FASTMAIL_API_TOKEN   From https://app.fastmail.com/settings/security/tokens
-  DOMAIN_FOR_FACETS    Defaults to "example.com"
+  DOMAIN_FOR_FACETS    Your mail domain (required), e.g. "example.com"
   API_BASE             Defaults to http://localhost:3001/api
 `);
 }
@@ -225,6 +225,12 @@ async function main(): Promise<void> {
   try { args = parseArgs(process.argv.slice(2)); }
   catch (e) { console.error(`\n  ${(e as Error).message}\n`); printHelp(); process.exit(2); }
 
+  if (!DOMAIN) {
+    console.error('\n  DOMAIN_FOR_FACETS is not set — it is the mail domain the facet identities use.\n');
+    printHelp();
+    process.exit(2);
+  }
+
   console.log(`  Fastmail identity automation — ${args.apply ? 'APPLY' : 'DRY-RUN'}`);
   console.log(`  Domain: ${DOMAIN}`);
   console.log(`  API:    ${API}`);
@@ -240,7 +246,7 @@ async function main(): Promise<void> {
     console.log(`  ✓ Domain ${DOMAIN} is verified in your Fastmail account.`);
   } else {
     console.log(`  ⚠ Domain ${DOMAIN} is NOT yet verified in Fastmail.`);
-    console.log(`    Add these records to your DNS (Cloudflare → ${DOMAIN} → DNS → Records):`);
+    console.log(`    Add these records to your DNS (your DNS provider → ${DOMAIN} → DNS → Records):`);
     console.log(`      TXT @ "v=spf1 include:spf.messagingengine.com ~all"`);
     console.log(`      MX  @ 10 in1-smtp.messagingengine.com`);
     console.log(`    Then in Fastmail: Settings → Domains → Add ${DOMAIN} → copy the verification TXT.`);
