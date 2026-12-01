@@ -10,6 +10,16 @@
 //                                            recent import, and whose
 //                                            `updated_at` is older than the
 //                                            last import.
+//
+// Two more read-only views over the same ledger (added 2026-10-10):
+//
+//   GET /api/drift/runs?limit=N       — recent import_runs rows: what ran,
+//                                      when, over which sources, and how
+//                                      much moved.
+//   GET /api/drift/events?since=ISO   — the append-only item_events log.
+//                                      This is the input to a bounded daily
+//                                      re-cluster: only what changed needs
+//                                      re-examining.
 
 import { Router } from 'express';
 import { query } from '../db/index.js';
@@ -76,6 +86,62 @@ router.get('/recent', async (_req, res) => {
     res.json({ sources: out });
   } catch (e) {
     console.error('[drift/recent]:', e);
+    res.status(500).json({ error: (e as Error).message });
+  }
+});
+
+// The import ledger — one row per import.
+router.get('/runs', async (req, res) => {
+  try {
+    const limit = Math.max(1, Math.min(Number(req.query.limit) || 50, 500));
+    const { rows } = await query(
+      `SELECT id, source, source_types, started_at, finished_at, status,
+              added, removed, unchanged, error, note
+       FROM import_runs
+       ORDER BY started_at DESC
+       LIMIT $1`,
+      [limit],
+    );
+    res.json({ runs: rows });
+  } catch (e) {
+    console.error('[drift/runs]:', e);
+    res.status(500).json({ error: (e as Error).message });
+  }
+});
+
+// The change log — append-only, one row per addition or removal.
+router.get('/events', async (req, res) => {
+  try {
+    const { since, event, source } = req.query;
+    const limit = Math.max(1, Math.min(Number(req.query.limit) || 200, 2000));
+
+    const params: unknown[] = [];
+    let where = '1=1';
+    if (typeof since === 'string' && since) {
+      params.push(since);
+      where += ` AND occurred_at >= $${params.length}`;
+    }
+    if (typeof event === 'string' && event) {
+      params.push(event);
+      where += ` AND event = $${params.length}`;
+    }
+    if (typeof source === 'string' && source) {
+      params.push(source);
+      where += ` AND source_type = $${params.length}`;
+    }
+    params.push(limit);
+
+    const { rows } = await query(
+      `SELECT id, run_id, source_type, source_id, item_id, title, event, occurred_at, detail
+       FROM item_events
+       WHERE ${where}
+       ORDER BY occurred_at DESC
+       LIMIT $${params.length}`,
+      params,
+    );
+    res.json({ events: rows });
+  } catch (e) {
+    console.error('[drift/events]:', e);
     res.status(500).json({ error: (e as Error).message });
   }
 });

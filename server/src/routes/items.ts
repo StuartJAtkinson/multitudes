@@ -16,26 +16,53 @@ const createItemSchema = z.object({
 });
 
 // GET /api/items - List all items
+//
+// Date filtering (added 2026-10-10): `date` picks which clock to filter on
+//   effective (default) — COALESCE(related_at, published_at, first_seen_at)
+//   related   — when you engaged with it (the date a facet's history tells)
+//   published — when the thing itself happened
+//   seen      — when we first observed it
+// `from` / `to` are ISO timestamps, inclusive on both ends.
 router.get('/', async (req, res) => {
   try {
-    const { sourceType, categoryId, limit = 10000, offset = 0 } = req.query;
+    const { sourceType, categoryId, kind, limit = 10000, offset = 0, from, to, date = 'effective' } = req.query;
 
     let sql = 'SELECT * FROM items WHERE 1=1';
     const params: unknown[] = [];
-    
+
     if (sourceType) {
       params.push(sourceType);
       sql += ` AND source_type = $${params.length}`;
     }
-    
+
     if (categoryId) {
       params.push(categoryId);
       sql += ` AND category_id = $${params.length}`;
     }
-    
+
+    if (kind) {
+      params.push(kind);
+      sql += ` AND kind = $${params.length}`;
+    }
+
+    const clock =
+      date === 'related' ? 'related_at'
+      : date === 'published' ? 'published_at'
+      : date === 'seen' ? 'first_seen_at'
+      : 'COALESCE(related_at, published_at, first_seen_at)';
+
+    if (typeof from === 'string' && from) {
+      params.push(from);
+      sql += ` AND ${clock} >= $${params.length}`;
+    }
+    if (typeof to === 'string' && to) {
+      params.push(to);
+      sql += ` AND ${clock} <= $${params.length}`;
+    }
+
     params.push(Number(limit), Number(offset));
     sql += ` ORDER BY created_at DESC LIMIT $${params.length - 1} OFFSET $${params.length}`;
-    
+
     const result = await query(sql, params);
     res.json(result.rows);
   } catch (error) {

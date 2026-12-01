@@ -39,6 +39,7 @@ Read-only against the source platforms. Nothing posts, syncs, or writes back. Mu
 npm install
 npm run db:migrate        # create/update schema
 npm run db:backfill       # one-time: link existing items to entities
+npm run db:backfill:dates # one-time: mine published_at / related_at from metadata
 npm run dev               # start API on http://localhost:3001
 # in another terminal:
 cd client && npm install && npm run dev   # start UI on http://localhost:5173
@@ -150,6 +151,39 @@ The per-record `items.kind` column splits incoming data into:
 
 Each connector decides kind at write time. Legacy rows from the pre-Setup import paths were backfilled in migration `003`.
 
+## Time, change and the ledger
+
+The corpus is indexed by *when*, because that is what a date-filtered analysis, a daily adjust and a semantic assistant all need. Migration `009_temporal.sql` adds four clocks to `items`:
+
+| Column | Means |
+|---|---|
+| `published_at` | when the **thing** happened — repo created, video published, track released, post written |
+| `related_at` | when **you** engaged with it — starred, followed, subscribed, saved. The date a facet's history is told in |
+| `first_seen_at` | when we first observed it (our clock) |
+| `last_seen_at` | when we last observed it still there. The gap between runs is the drift window |
+
+Connectors already store the upstream dates; they just spell them differently (`created_at`, `indexedAt`, `timeAdded`, `date_added`, `savedAt`…). `server/src/db/dates.ts` maps them onto the two questions above, and `npm run db:backfill:dates` fills the columns for everything imported before this existed.
+
+**The ledger.** Every import writes:
+
+- an `import_runs` row — what ran, when, over which sources, how much moved
+- `item_events` rows — an append-only log of what was added and what disappeared
+
+That log is what makes a daily run *bounded and low-impact*: only the entities touched by recent events need re-examining, instead of re-clustering the whole corpus and hoping the answer is stable.
+
+**Query surface.**
+
+```
+GET /api/items?from=2026-01-01&to=2026-06-30&date=related|published|seen|effective
+GET /api/timeline?granularity=month&from=&to=&source=&kind=&top=3
+GET /api/drift/runs?limit=50          # the import ledger
+GET /api/drift/events?since=&event=&source=   # the change log
+```
+
+One clock everywhere: `COALESCE(related_at, published_at, first_seen_at)` — engagement first, then publication, then first sighting.
+
+A note on removals: no connector deletes rows it no longer sees, so "the upstream dropped it" is inferred from a row's `updated_at` being older than the run. A source type that returned **nothing** in a run is treated as *no data*, not *everything removed* — a transient upstream hiccup must not write thousands of removal events.
+
 ## Status
 
 | Area | State |
@@ -172,6 +206,8 @@ Each connector decides kind at write time. Legacy rows from the pre-Setup import
 | Importers: Pocket, Wallabag, OPML/RSS (blogs, podcasts, YouTube channels) | ✅ done |
 | Facet overlap heatmap (`GET /api/facets/overlap`, shared-host matrix) | ✅ done |
 | Meta Horizon importer (Accounts Center ZIP: profile, connections, avatars, worlds saved/visited; telemetry dropped) | ✅ done |
+| Temporal layer (`published_at` / `related_at` / `first_seen_at` / `last_seen_at`, import ledger, change log) | ✅ done |
+| Date-filtered queries + timeline endpoint + run/event ledger endpoints | ✅ done |
 
 See [ROADMAP.md](ROADMAP.md) for what is planned and the Status table above for what ships today.
 

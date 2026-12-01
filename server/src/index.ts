@@ -13,6 +13,7 @@ import entitiesRouter from './routes/entities.js';
 import setupRouter from './routes/setup.js';
 import oauthCallbacksRouter from './routes/oauth_callbacks.js';
 import driftRouter from './routes/drift.js';
+import timelineRouter from './routes/timeline.js';
 import scraperRouter from './routes/scraper.js';
 import { redirectOrigin } from './auth/oauth.js';
 
@@ -61,6 +62,7 @@ app.use('/api/entities', entitiesRouter);
 app.use('/api/setup', setupRouter);
 app.use('/api/setup/oauth', oauthCallbacksRouter);
 app.use('/api/drift', driftRouter);
+app.use('/api/timeline', timelineRouter);
 app.use('/api/scraper', scraperRouter);
 
 // Health check

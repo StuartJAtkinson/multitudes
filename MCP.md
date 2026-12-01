@@ -33,6 +33,10 @@ timeout. Nothing about that belongs behind a blocking tool call.
 | `list_categories` | — | categories and their assignments | `GET /api/categories` |
 | `drift_recent` | `limit?` | drift summary per source (last-import time + removed count) | `GET /api/drift/recent` |
 | `drift_source` | `source_type`, `since?` | removed items for one source since the given cutoff | `GET /api/drift/:source_type` |
+| `list_items` | `from?`, `to?`, `date?` | items in a date window (`date` = `related` \| `published` \| `seen` \| `effective`) | `GET /api/items` |
+| `timeline` | `granularity?`, `from?`, `to?`, `source?`, `kind?`, `top?` | the corpus as a time series, bucketed by day/week/month/quarter/year | `GET /api/timeline` |
+| `import_runs` | `limit?` | the import ledger — what ran, when, how much moved | `GET /api/drift/runs` |
+| `change_events` | `since?`, `event?`, `source?` | the append-only change log | `GET /api/drift/events` |
 
 `entity_overlap` is the tool worth having above all the others — cross-source
 presence is the question the whole entity-resolution layer exists to answer,
@@ -59,6 +63,13 @@ immediately; `list_scraper_sites` is the poll. Up to `SCRAPER_CONCURRENCY`
 | `multitudes://facets/overlap` | cross-source entities, cheap read |
 | `multitudes://drift/status` | current drift |
 | `multitudes://sources` | configured sources and their connection state |
+| `multitudes://timeline/recent` | the last 90 days of the corpus, bucketed by month |
+| `multitudes://ledger/changes` | what changed since the last run — the input to a daily adjust |
+
+The last two exist because the intended consumer is a **daily assistant**: it
+needs to ask "what changed since yesterday" and "how has my footprint been
+shifting", both of which are questions about time and change rather than
+about the graph.
 
 ## What must NOT be a tool
 
