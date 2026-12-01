@@ -90,7 +90,7 @@ Setup:
 
 The script is idempotent: re-runs only fill in missing identities; existing ones are recorded on the state file. To swap facets, edit the JSONB shape in the SPA or run with `--facet` to scope to one.
 
-Your hosting (IONOS today) and DNS (Cloudflare today) don't change — Fastmail becomes the mail host for the domain it didn't register. The address stays on your zone: if you cancel Fastmail tomorrow, the `<your-domain>` zone and the `personal@<your-domain>` mailbox record are still yours until the domain itself lapses; only the SMTP path needs to be repointed at a new host.
+Your hosting and DNS don't change — Fastmail becomes the mail host for the domain it didn't register. The address stays on your zone: if you cancel Fastmail tomorrow, the `<your-domain>` zone and the `personal@<your-domain>` mailbox record are still yours until the domain itself lapses; only the SMTP path needs to be repointed at a new host.
 
 ## Setup page
 
@@ -144,10 +144,23 @@ Each connector decides kind at write time. Legacy rows from the pre-Setup import
 | Importers: Pocket, Wallabag, OPML/RSS (blogs, podcasts, YouTube channels) | ✅ done |
 | Facet overlap heatmap (`GET /api/facets/overlap`, shared-host matrix) | ✅ done |
 
-See [ROADMAP.md](ROADMAP.md) for what is planned and [`.gsd.migrating.backup/REQUIREMENTS.md`](.gsd.migrating.backup/REQUIREMENTS.md) for the full capability contract.
+See [ROADMAP.md](ROADMAP.md) for what is planned and the Status table above for what ships today.
 
 ## MCP
 
 No MCP server yet. [MCP.md](MCP.md) specs the one this repo should have — the
 tools, the route or module behind each, and what deliberately stays out of an
 agent's reach.
+
+## License
+
+MIT — see [LICENSE](LICENSE).
+
+## Privacy
+
+This is a self-hosted tool for your own data. It reads from the platforms you
+connect, stores everything in your own PostgreSQL, and writes nothing back to
+any source platform. Credentials live encrypted (AES-256-GCM) in your database;
+the encryption key never leaves your `.env`. Nothing is sent anywhere except
+the platform APIs you configure and the model provider you opt into for
+LLM-assisted clustering.

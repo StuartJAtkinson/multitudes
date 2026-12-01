@@ -2,8 +2,8 @@
 --
 -- One row per thing the scraper extracts from a page: a follow, a like, a
 -- saved item, a profile-metadata field. Distinct from `entities` (which
--- model *identity anchors* — one person with many platform
--- appearances) and from `items` (which are *known URLs* — bookmarks, stars,
+-- model *identity anchors* — one person has many platform appearances) and
+-- from `items` (which are *known URLs* — bookmarks, stars,
 -- subs). Observations are *behaviour*: what the user did on the platform.
 --
 -- Schema:

@@ -34,8 +34,15 @@ tmp/
 # ── GSD migration cruft (local only) ──
 .gsd.backup/
 .gsd.migrating/
+.gsd.migrating.backup/
 startStop.md
 
 # ── Local-only workshop artifacts ──
 CONSIDERATIONS.html
 STYLE.html
+
+# ── Build artefacts (generated, not source) ──
+*.tsbuildinfo
+client/vite.config.js
+client/vite.config.d.ts
+state/
