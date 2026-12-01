@@ -20,5 +20,9 @@ export const SOURCE_META: Record<SourceType, { label: string; bg: string; fg: st
   wallabag_entry:        { label: 'Wallabag',   bg: '#dcfce7', fg: '#2c7a3f' },
   wallabag_star:         { label: 'Wallabag ★', bg: '#fef3c7', fg: '#b45309' },
   opml_subscription:     { label: 'RSS/OPML',   bg: '#fed7aa', fg: '#9a3412' },
+  meta_horizon_friend:      { label: 'Horizon Friend', bg: '#e0f2fe', fg: '#0369a1' },
+  meta_horizon_avatar:      { label: 'Horizon Avatar', bg: '#fae8ff', fg: '#a21caf' },
+  meta_horizon_world_saved: { label: 'Horizon World ★', bg: '#fef3c7', fg: '#b45309' },
+  meta_horizon_world_visited:{ label: 'Horizon World',  bg: '#f1f5f9', fg: '#0f172a' },
   manual:                { label: 'Manual',     bg: '#f3f4f6', fg: '#374151' },
 };

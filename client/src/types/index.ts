@@ -15,6 +15,10 @@ export type SourceType =
   | 'wallabag_entry'
   | 'wallabag_star'
   | 'opml_subscription'
+  | 'meta_horizon_friend'
+  | 'meta_horizon_avatar'
+  | 'meta_horizon_world_saved'
+  | 'meta_horizon_world_visited'
   | 'manual';
 
 // Item model from backend

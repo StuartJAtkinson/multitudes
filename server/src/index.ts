@@ -32,6 +32,15 @@ app.use(cors({
   origin: redirectOrigin(),
   methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
 }));
+// Raw-body parser for the Meta Horizon export, mounted BEFORE the JSON
+// parser so the ZIP arrives as bytes (no base64 inflation, no 33% overhead
+// on a file that can be hundreds of MB). Body-parser skips any request whose
+// Content-Type doesn't match, so the JSON path still works for a caller that
+// sends { content } or { contentBase64 } instead.
+app.use('/api/import/meta_horizon', express.raw({
+  type: ['application/zip', 'application/x-zip-compressed', 'application/octet-stream'],
+  limit: '512mb',
+}));
 // Bump the JSON body limit — Chrome bookmarks exports blow past the 100kb
 // default (the import POST sends the parsed file inline).
 app.use(express.json({ limit: '10mb' }));

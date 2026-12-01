@@ -45,6 +45,14 @@ function entityNameFromUrl(sourceType: string, url: string): string | null {
     case 'chrome_bookmark':
       // The chrome connector stores the page title in `title`; caller passes that separately.
       return null;
+    case 'meta_horizon_friend':
+    case 'meta_horizon_avatar':
+    case 'meta_horizon_world_saved':
+    case 'meta_horizon_world_visited':
+      // Horizon items carry their own name (a person's display name, a
+      // world's name) and often a synthetic meta-horizon:// URL with no
+      // meaningful host. Fall through to the title, which is the real name.
+      return null;
     default:
       return host;
   }
@@ -80,6 +88,7 @@ async function backfill() {
           : row.source_type === 'youtube_subscription' ? 'media'
           : row.source_type === 'bluesky_follow' ? 'person'
           : row.source_type === 'facebook_like' ? 'business'
+          : row.source_type === 'meta_horizon_friend' ? 'person'
           : 'media';
         const ins = await query<{ id: string }>(
           `INSERT INTO entities (name, kind, metadata)

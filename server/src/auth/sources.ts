@@ -24,6 +24,7 @@ export interface SourceDef {
   // reads the file as text, and POSTs it to /api/import/:id with { content: <text> }.
   upload?: {
     accept: string;                    // <input accept="..."> filter
+    binary?: boolean;                  // read the file as bytes and POST it raw (e.g. a ZIP)
   };
 }
 
@@ -63,6 +64,13 @@ export const SOURCES: SourceDef[] = [
     kind: 'upload',
     help: 'Upload an OPML 2.0 file from any reader — covers blog feeds, YouTube channel subscriptions, podcasts.',
     upload: { accept: '.opml,.xml,text/xml,application/xml' },
+  },
+  {
+    id: 'meta_horizon',
+    label: 'Meta Horizon',
+    kind: 'upload',
+    help: 'Upload the ZIP from Meta Accounts Center → Settings → Download your information (choose JSON, All time). Horizon profile, connections, worlds saved and worlds visited are read; telemetry and chat logs are dropped.',
+    upload: { accept: '.zip,application/zip', binary: true },
   },
   {
     id: 'bluesky',

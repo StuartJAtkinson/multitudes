@@ -1,6 +1,7 @@
 # Issues — Multitudes
 
 ## Open
+- [ ] **The API dies at boot when Postgres is unreachable** — `server/src/routes/scraper.ts` `workerPool()` runs a startup-recovery `query(...)` with no `.catch`, so an unreachable database raises an unhandled rejection that kills the whole process before anything can be served (verified 2026-10-10: `Error: connect ECONNREFUSED` takes the server down). Wrap the startup query — and the worker's own queries — so a DB outage degrades to "no scraper running" instead of "no server".
 
 ## Resolved
 - [x] **Heading faces A or B** — decided A: kept sans-serif bold on ScraperView card h2 + FacetsView `.suggestions-header h3`; documented it in UX.md as the card/panel-title heading style (no code change). *(resolved 2026-10-10)*

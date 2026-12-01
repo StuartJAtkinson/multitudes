@@ -20,6 +20,7 @@ A personal homelab tool that ingests digital footprint — favourites, bookmarks
    - Pocket (CSV export)
    - Wallabag (JSON export)
    - OPML/RSS subscriptions (blogs, podcasts, YouTube channel feeds)
+   - Meta Horizon (Accounts Center export ZIP)
 2. **Models** each external thing once across all its platform appearances (a band on github + youtube + bandcamp is one entity).
 3. **Suggests** a facet assignment per entity via heuristic clustering + LLM refinement, with your named facets as anchors.
 4. **Tracks** per-facet platform needs (e.g. academic facet doesn't need Instagram; business facet doesn't need ResearchGate) so the eventual account-split is pre-planned.
@@ -94,6 +95,30 @@ The script is idempotent: re-runs only fill in missing identities; existing ones
 
 Your hosting and DNS don't change — Fastmail becomes the mail host for the domain it didn't register. The address stays on your zone: if you cancel Fastmail tomorrow, the `<your-domain>` zone and the `personal@<your-domain>` mailbox record are still yours until the domain itself lapses; only the SMTP path needs to be repointed at a new host.
 
+## Metaverse / VR ingest
+
+The VR half of a footprint ingests **upload-first, API second, scraper last** — the export is small, structured and free, the live surfaces are expensive and lossy.
+
+**Meta Horizon** — Meta Accounts Center → Settings → Download your information → JSON, All time. Upload the ZIP to the *Meta Horizon* card in Setup. The importer reads five layers and drops the rest:
+
+| Layer | Lands as | Kind |
+|---|---|---|
+| Profile (display name, username, past usernames) | `meta_identity` row — beside your facets, not in the entity graph | — |
+| Connections (followers / followees) | `meta_horizon_friend` | `following` |
+| Avatars | `meta_horizon_avatar` | `following` |
+| Worlds saved | `meta_horizon_world_saved` | `following` |
+| Worlds visited | `meta_horizon_world_visited` | `consumable` |
+
+Dropped on purpose: position and movement telemetry, voice, session recordings, chat logs, session lengths. They bloat the archive, add almost no facet information, and are the most sensitive data in the export.
+
+Three deliberate choices:
+
+- **The Horizon profile is its own source, not a "Meta" source.** A Facebook friend and a Horizon friend who only ever meet in-world are not the same relationship; folding them together destroys the facet signal.
+- **Worlds are keyed by platform id, never by name.** Names collide and change; ids don't. Worlds have no Wikidata QID, so they are never pushed through `resolve:wikidata` — the platform id is the anchor.
+- **An avatar is an entity, not a string.** An avatar change is a facet change, so avatars land in the graph where the clusterer can see them.
+
+**VRChat** is API-only (the community API is documented but unsupported and may break): friends, groups, favourited avatars and worlds, and your own avatars. No asset scraping, no Photon traffic.
+
 ## Setup page
 
 All credentials are managed through one Setup modal — open it via the cog icon in the top-right of the SPA. For each source you can:
@@ -101,6 +126,7 @@ All credentials are managed through one Setup modal — open it via the cog icon
 - **Token sources** (GitHub, Bluesky, Mastodon) — paste a PAT or app password; the connector instructions are right next to the field.
 - **OAuth sources** (YouTube, YouTube Watch Later, Facebook, Reddit, X, Spotify) — click Connect and authorise in the provider's flow. Tokens land encrypted on the server and never touch the redirect URL.
 - **Upload sources** (Chrome bookmarks, Pocket, Wallabag, OPML / RSS / YouTube channel feeds) — pick a file from disk; the file is read in the browser and POSTed as text to `/api/import/:id`.
+- **Upload sources, binary** (Meta Horizon) — the file is POSTed to `/api/import/meta_horizon` as raw bytes; the server reads the ZIP in-process.
 
 Server endpoints:
 
@@ -145,6 +171,7 @@ Each connector decides kind at write time. Legacy rows from the pre-Setup import
 | Wikidata-backed entity resolution (`entities.wikidata_qid`; entity table shows QID as a monospaced link to wikidata.org; bulk pass: `npm run resolve:wikidata`) | ✅ done |
 | Importers: Pocket, Wallabag, OPML/RSS (blogs, podcasts, YouTube channels) | ✅ done |
 | Facet overlap heatmap (`GET /api/facets/overlap`, shared-host matrix) | ✅ done |
+| Meta Horizon importer (Accounts Center ZIP: profile, connections, avatars, worlds saved/visited; telemetry dropped) | ✅ done |
 
 See [ROADMAP.md](ROADMAP.md) for what is planned and the Status table above for what ships today.
 

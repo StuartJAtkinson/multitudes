@@ -273,6 +273,26 @@ export async function importPocketWallabagOpml(
   return fetchApi(`/import/${source}`, { method: 'POST', body: JSON.stringify({ content }) });
 }
 
+// Binary upload importer (e.g. the Meta Horizon ZIP). The file is POSTed as
+// raw bytes with its own content type — the server has a raw body parser
+// mounted for these routes, so nothing is base64'd on the way through.
+export async function importBinaryUpload(
+  source: string,
+  file: File,
+): Promise<ApiResponse<WithDrift<{ success: boolean; imported: number; message: string }>>> {
+  const response = await fetch(`/api/import/${source}`, {
+    method: 'POST',
+    headers: { 'Content-Type': file.type || 'application/octet-stream' },
+    body: file,
+  });
+  if (!response.ok) {
+    const errorData = await response.json().catch(() => ({}));
+    return { error: errorData.error || `HTTP ${response.status}` };
+  }
+  const data = await response.json();
+  return { data };
+}
+
 export async function importFacebookExport(): Promise<ApiResponse<WithDrift<{ success: boolean; imported: number; pagesImported: number; groupsImported: number; method: string; message: string }>>> {
   // Uploads the JSON body provided. Most callers will go through the Setup card
   // for the upload-after-fallback case (Facebook API is permission-blocked for
@@ -306,6 +326,7 @@ export interface SetupSource {
   // picker and POSTs the file body straight to /api/import/:id.
   upload?: {
     accept: string;
+    binary?: boolean;   // read as bytes and POST raw (e.g. a ZIP), not as text
   };
 }
 

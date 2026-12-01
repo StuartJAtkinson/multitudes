@@ -26,6 +26,7 @@ import { importYouTubeWatchLater } from '../connectors/youtube_watchlater.js';
 import { importPocketCsv } from '../connectors/pocket.js';
 import { importWallabagJson } from '../connectors/wallabag.js';
 import { importOpml } from '../connectors/opml.js';
+import { importMetaHorizon } from '../connectors/meta_horizon.js';
 import { runWithDrift } from '../ai/drift.js';
 
 import path from 'path';
@@ -255,6 +256,52 @@ router.post('/opml', async (req, res) => {
     });
   } catch (e) {
     console.error('OPML import error:', e);
+    res.status(500).json({ error: (e as Error).message });
+  }
+});
+
+router.post('/meta_horizon', async (req, res) => {
+  try {
+    // Three accepted shapes, in order of preference:
+    //   1. raw bytes (the ZIP) — Content-Type: application/zip, parsed by the
+    //      raw body parser mounted in index.ts. No base64 inflation.
+    //   2. { contentBase64 } — same bytes, base64'd (small enough to fit JSON).
+    //   3. { content } — the JSON text of an already-extracted export.
+    let buf: Buffer | null = null;
+    const body = req.body as unknown;
+    if (Buffer.isBuffer(body)) {
+      buf = body;
+    } else if (body && typeof body === 'object') {
+      const o = body as { content?: unknown; contentBase64?: unknown };
+      if (typeof o.contentBase64 === 'string') buf = Buffer.from(o.contentBase64, 'base64');
+      else if (typeof o.content === 'string') buf = Buffer.from(o.content, 'utf8');
+    }
+    if (!buf || buf.length === 0) {
+      return res.status(400).json({
+        error: 'Expected the Meta export: the ZIP itself (application/zip), { contentBase64 }, or { content } with the JSON text',
+      });
+    }
+
+    const { result, drift } = await runWithDrift(
+      ['meta_horizon_friend', 'meta_horizon_avatar', 'meta_horizon_world_saved', 'meta_horizon_world_visited'],
+      () => importMetaHorizon(buf!),
+    );
+    const imported = result.friends + result.avatars + result.worldsSaved + result.worldsVisited;
+    res.json({
+      success: true,
+      imported,
+      friends: result.friends,
+      avatars: result.avatars,
+      worldsSaved: result.worldsSaved,
+      worldsVisited: result.worldsVisited,
+      profile: result.profile,
+      ignoredFiles: result.ignoredFiles,
+      parseErrors: result.parseErrors,
+      drift,
+      message: `Imported ${imported} Meta Horizon items (${result.friends} friends, ${result.avatars} avatars, ${result.worldsSaved} worlds saved, ${result.worldsVisited} worlds visited)`,
+    });
+  } catch (e) {
+    console.error('Meta Horizon import error:', e);
     res.status(500).json({ error: (e as Error).message });
   }
 });

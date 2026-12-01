@@ -2,7 +2,7 @@
 import { ref, computed } from 'vue';
 import { useSetup, iconForSource } from '../composables/useSetup';
 import { useToast } from '../composables/useToast';
-import { importPocketWallabagOpml, type SetupSource } from '../api';
+import { importPocketWallabagOpml, importBinaryUpload, type SetupSource } from '../api';
 
 const props = defineProps<{ source: SetupSource }>();
 const emit = defineEmits<{ (e: 'changed'): void }>();
@@ -61,6 +61,19 @@ async function onUploadChosen(ev: Event) {
   if (!file) return;
   uploading.value = true;
   try {
+    // Binary sources (a ZIP export) are POSTed as raw bytes — base64 in a
+    // JSON body would inflate a possibly huge file by a third.
+    if (props.source.upload?.binary) {
+      const res = await importBinaryUpload(props.source.id, file);
+      if (res.error) {
+        toast.showToast(`${props.source.label}: ${res.error}`, 'error');
+      } else if (res.data) {
+        const r = res.data as { imported: number; message?: string };
+        toast.showToast(r.message ?? `Imported ${r.imported} ${props.source.label} items`, 'success');
+        window.dispatchEvent(new Event('multitudes:data-changed'));
+      }
+      return;
+    }
     const content = await file.text();
     // Upload-kind source ids are exactly 'pocket' | 'wallabag' | 'opml'.
     const sid = props.source.id as 'pocket' | 'wallabag' | 'opml';
