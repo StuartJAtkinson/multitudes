@@ -7,6 +7,7 @@
   "scripts": {
     "dev": "tsx watch server/src/index.ts",
     "build": "tsc",
+    "test": "tsx server/src/ai/cluster.test.ts && tsx server/src/auth/oauthStore.test.ts && tsx server/src/connectors/importers.test.ts && tsx server/src/scraper/extract.test.ts",
     "start": "node dist/server/index.js",
     "db:migrate": "tsx server/src/db/migrate.ts",
     "db:backfill": "tsx server/src/db/backfill.ts",
