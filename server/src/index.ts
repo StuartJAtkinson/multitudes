@@ -15,6 +15,7 @@ import oauthCallbacksRouter from './routes/oauth_callbacks.js';
 import driftRouter from './routes/drift.js';
 import timelineRouter from './routes/timeline.js';
 import scraperRouter from './routes/scraper.js';
+import exploreRouter from './routes/explore.js';
 import { redirectOrigin } from './auth/oauth.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -64,6 +65,7 @@ app.use('/api/setup/oauth', oauthCallbacksRouter);
 app.use('/api/drift', driftRouter);
 app.use('/api/timeline', timelineRouter);
 app.use('/api/scraper', scraperRouter);
+app.use('/api/explore', exploreRouter);
 
 // Health check
 app.get('/api/health', (req, res) => {

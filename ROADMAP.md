@@ -64,7 +64,8 @@ rather than re-decides.
 ## Phase 7 — Ingest breadth (own-account archives)
 The same upload-first pattern as the Meta importer, applied to every platform
 that will hand over a ZIP: your data, on your disk, no API quota, no
-scraping.
+scraping. The candidate list and its priority order live in `SOURCES.md`;
+the survey that chooses between them is Phase 8's explorer work.
 - [ ] **Google Takeout** — YouTube activity, Chrome history (not just bookmarks), saved pages, comments, subscriptions, playlists.
 - [ ] **Facebook / Instagram data export** — own-account archive: posts, friends, groups, pages, saved, reactions.
 - [ ] **X / Twitter archive** — own-account ZIP: tweets, likes, bookmarks, follows, DMs (sensitive — DMs stay out by default).
@@ -74,8 +75,11 @@ scraping.
 - [ ] **Chat and message archives** (Signal/Discord exports, iMessage) — heavy, sensitive; ingest only into a separate, clearly-marked store that never enters the entity graph by default.
 
 ## Phase 8 — Ontology and the semantic assistant
-- [ ] **Typed relations** — a `relations` table (subject, predicate, object, evidence, confidence) alongside entities, so the graph can carry "released by", "plays in", "follows", "member of" instead of only a facet assignment.
-- [ ] **Ontology export** — the graph as RDF/JSON-LD/CSV triples for an external ontology store, with a stable identifier per entity and provenance per statement.
+- [x] **BFO × ToK × Wikidata schema** — migration `010_ontology.sql` + `server/src/db/ontology.ts` + `ONTOLOGY.md`: the four planes (matter/life/mind/culture) × three levels of analysis (part/whole/group) = twelve cells, the joint points between planes, ~50 domain terms each mapped to a BFO class, a Wikidata Q-id and a lattice cell, per-source dimension mappings with an identity-sensitive flag, `entity_terms` and `entity_relations` (Wikidata property ids as predicates), and the `source_surveys` table. Every IRI and Q-id was resolved against the live BFO (OLS4) and Wikidata APIs, not typed from memory. Seed with `npm run db:seed:ontology`. *(shipped 2026-10-10)*
+- [x] **The foreground explorer** — `server/src/scraper/explore.ts` + `POST /api/explore/{open,inspect,flag,close}`, `GET /api/explore/surveys`: a VISIBLE persistent-Chromium window you log into by hand, after which the tool reads the page (headings, links, form fields, JSON-LD, meta tags, cookie/localStorage NAMES only — never values) and SUGGESTS an identity-info verdict, which you confirm. Nothing is typed, nothing is submitted.
+- [ ] **The source survey** — work the candidate list in `SOURCES.md` (~120 sites across own-account archives, consumption, professional, commerce, subscriptions, social, and the physical world) through the explorer; record what each holds and whether it is identity-bearing; turn the answers into the ingest queue. *The survey is the gate on the ontology export: identity-bearing sources need a decision before their records leave the database.*
+- [ ] **Populate typed relations** — derive the edges the corpus actually supports (performer, genre, member of, part of, follows, engaged with) with evidence and confidence, so the graph carries more than a facet assignment.
+- [ ] **Ontology export** — the graph as RDF/JSON-LD/CSV triples for an external ontology store, with a stable identifier per entity and provenance per statement, and an identity filter applied.
 - [ ] **Read-only semantic surface for the daily assistant** — extend `MCP.md` with the timeline, run ledger and change-log tools so an assistant can ask "what changed since yesterday" without touching the graph.
 - [ ] **Assistant decision point (human-only)** — choose which project becomes the daily assistant and how Multitudes is exposed to it (MCP server over stdio, or a read-only HTTP API).
 

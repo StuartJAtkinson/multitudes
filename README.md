@@ -211,6 +211,44 @@ A note on removals: no connector deletes rows it no longer sees, so "the upstrea
 
 See [ROADMAP.md](ROADMAP.md) for what is planned and the Status table above for what ships today.
 
+## Ontology
+
+The corpus is filed under a real upper ontology rather than left as strings.
+See **[ONTOLOGY.md](ONTOLOGY.md)** for the full schema.
+
+| Ontology | Job |
+|---|---|
+| **BFO** | what kinds of things exist and how they relate (continuant vs occurrent, material entity vs information content entity, process vs role vs disposition) |
+| **ToK** (Henriques) | where a thing sits in the progression of complexity: four planes — Matter, Life, Mind, Culture — × three levels — part, whole, group — plus the joint points between planes |
+| **Wikidata** | the concrete classes and the relation properties, so the graph exports as triples and federates |
+
+Why it fits: a digital footprint is a record of **behaviour**. A follow, a listen, a save is a process (an occurrent) that realises a disposition (a taste) and, once externalised, a cultural artefact (an information content entity) — the mind→culture joint point. A facet is the **role** those behaviours justify.
+
+```bash
+npm run db:migrate          # creates tok_planes, tok_levels, tok_cells, tok_joint_points,
+                            # ontology_terms, source_dimensions, entity_terms,
+                            # entity_relations, source_surveys
+npm run db:seed:ontology    # installs the lattice, the terms and the source mappings
+```
+
+Every BFO IRI and Wikidata id in the seed was resolved against the live APIs (OLS4 for BFO, the Wikidata search API), not typed from memory.
+
+## The foreground explorer
+
+Before ingesting a site, look at it. The explorer opens a **visible** Chromium window, you log in by hand, and the tool reads the page you land on to answer two questions: does this site hold identity information about you, and what data layers does it expose?
+
+```
+POST /api/explore/open    { url }                  → a visible window opens
+   … you log in and let it settle …
+POST /api/explore/inspect { pageId }               → what the page holds
+POST /api/explore/flag    { pageId, platform, identityInfo: true|false, notes }
+GET  /api/explore/surveys                          → the survey so far
+```
+
+It reads headings, links, form fields, JSON-LD, meta tags and cookie/localStorage **names** — never values. It never types, never submits. It *suggests* an identity verdict (strong signal → yes, weak → unknown, none → no) and you confirm it. The verdicts land in `source_surveys` and become the gate on the ontology export.
+
+The candidate list to survey, and its priority order, is in **[SOURCES.md](SOURCES.md)** — ~120 sites across own-account archives, consumption, professional, commerce, subscriptions, social and the physical world.
+
 ## MCP
 
 No MCP server yet. [MCP.md](MCP.md) specs the one this repo should have — the

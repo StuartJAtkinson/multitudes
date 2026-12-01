@@ -76,6 +76,10 @@ about the graph.
 - **Everything under `/api/setup`.** `POST /api/setup/credentials/:source` and
   the OAuth start/callback pair carry live platform credentials. Those are
   entered by a human in Setup. No tool takes a token.
+- **Everything under `/api/explore`.** The foreground explorer opens a real
+  browser window for a human to log into. It is a human-in-the-loop survey
+  instrument, not a query surface — an agent driving it would be asking for
+  credentials it must not hold.
 - **`DELETE /api/setup/credentials/:source`** — disconnecting a source silently
   stops future collection from it.
 - **`DELETE /api/items/:id` / `DELETE /api/entities/:id`.** The graph is the
