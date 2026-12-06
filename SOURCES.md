@@ -259,3 +259,9 @@ If the queue is worked in order:
 9. **Airbnb + Google Maps Timeline** — the place signal.
 10. **LinkedIn** — last, because it is the most identity-dense and the least
     needed to start.
+
+---
+
+## Portfolio alignment — retired `media-hub` ingestion items (2026-12-06)
+
+`media-hub` was deleted on 2026-12-06; its social/archive ingestion repos (`socialMediaArchiver`, `YouTubeCommunityPosts`, `EXIF-SpaceTime`, plus starred references `clopso/tweetext` for Wayback tweet recovery, `alabarga/linkedin-api`, and `ArchiveBox`) align here on the ingestion side, while watch/reading tracking (`simklExporter`, `CBL-ReadingLists`, `comictagger`, `Suwayomi-Server`, `Kavita`, `Komga`) aligns with `yamtrack` and `ontology-marvel`, and photo/file restoration & tagging (`AIPhotoRestore`, `TagStudio`, `Immich`) stays on the media/storage side.
