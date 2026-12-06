@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Session Archive</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <h1>Session Archive</h1>
+  <div id="record-panel">
+    <button id="record-btn">Record my mic</button>
+    <span id="record-timer"></span>
+  </div>
+</header>
+
+<main>
+  <section id="list-view">
+    <p id="empty-hint" hidden>No sessions yet. Record a Discord session or hit "Record my mic" above.</p>
+    <table id="session-table">
+      <thead>
+        <tr>
+          <th class="col-date col-year">Year</th>
+          <th class="col-date col-month">Month</th>
+          <th class="col-date col-day">Day</th>
+          <th class="col-when">Time</th>
+          <th class="col-session">Session</th>
+          <th class="col-capture">Capture</th>
+          <th class="col-window">Start &rarr; End</th>
+          <th class="col-step">Clean</th>
+          <th class="col-step">Transcribe</th>
+          <th class="col-step col-step-vtt">
+            VTT log
+            <button id="vtt-pull-all" title="Clip the whole VTT chat log into every session window">pull all</button>
+          </th>
+          <th class="col-step">Summarise</th>
+        </tr>
+      </thead>
+      <tbody></tbody>
+    </table>
+  </section>
+
+  <section id="detail-view" hidden>
+    <button id="back-btn">&larr; Back</button>
+    <h2 id="detail-title"></h2>
+    <p id="detail-status"></p>
+    <button id="transcribe-btn" class="step-btn step-transcribe" hidden>▶ Transcribe</button>
+    <button id="summarise-btn" class="step-btn step-analyse" hidden>▶ Summarise</button>
+
+    <div id="detail-summary"></div>
+    <div id="detail-timeline"></div>
+    <div id="detail-tracks"></div>
+    <div id="detail-transcript"></div>
+  </section>
+</main>
+
+<script src="app.js"></script>
+</body>
+</html>

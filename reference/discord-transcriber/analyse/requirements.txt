@@ -1,0 +1,4 @@
+# analyse/ — summarisation + NER + SRT generation
+# CPU-first: spaCy NER runs on CPU; LLM calls use raw urllib (see providers.py), no SDK needed.
+spacy>=3.7
+https://huggingface.co/spacy/en_core_web_trf/resolve/main/en_core_web_trf-any-py3.0.tar.gz

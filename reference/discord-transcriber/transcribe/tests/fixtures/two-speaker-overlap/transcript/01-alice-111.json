@@ -1,0 +1,10 @@
+{
+  "track": "01-alice-111.flac",
+  "speaker": "alice",
+  "user_id": "111",
+  "language": "en",
+  "segments": [
+    {"start": 10.0, "end": 13.0, "text": "I cast fireball right into the middle of the goblins."},
+    {"start": 13.2, "end": 14.1, "text": "...oh. Oops."}
+  ]
+}

@@ -1,0 +1,14 @@
+# NOT THE SUPPORTED WAY TO RUN THIS BOT -- see the note at the top of the
+# Dockerfile. Kept for a possible future Linux host only. Decision
+# 2026-08-23: bare Node on the host, more tweaks expected first.
+
+services:
+  recorder:
+    build: .
+    container_name: recorder-bot
+    restart: unless-stopped
+    env_file: .env
+    volumes:
+      # Where multi-track recordings land. Point this at a path the Windows
+      # transcription box can read (e.g. an SMB/NFS share, or a synced folder).
+      - ${RECORDINGS_PATH:-./recordings}:/recordings

@@ -1,0 +1,23 @@
+# Secrets, deps, and captured audio must never be committed.
+**/.env
+**/node_modules/
+**/recordings/
+*.pcm
+*.flac
+*.log
+
+# Python (for the future transcribe/ step)
+__pycache__/
+*.pyc
+.venv/
+venv/
+
+# OS junk
+.DS_Store
+Thumbs.db
+desktop.ini
+startStop.md
+
+# Local run artefacts
+*.err
+.playwright-mcp/

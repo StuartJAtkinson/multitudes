@@ -1,0 +1,22 @@
+{
+  "name": "recorder-bot",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Minimal self-hosted Discord voice recorder: one continuous, silence-padded, time-aligned track per player. Feeds the WhisperX transcription pipeline.",
+  "main": "index.js",
+  "type": "commonjs",
+  "scripts": {
+    "start": "node --env-file=.env index.js",
+    "register": "node --env-file=.env index.js --register-only"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "dependencies": {
+    "@discordjs/voice": "^0.19.2",
+    "discord.js": "^14.16.0",
+    "libsodium-wrappers": "^0.7.13",
+    "opusscript": "^0.0.8",
+    "prism-media": "^1.3.5"
+  }
+}

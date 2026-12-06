@@ -1,0 +1,14 @@
+# Secrets / runtime config — never commit.
+.env
+
+# Per-user consent store and recordings (may contain voice data).
+recordings/
+.consent*.json
+
+# Raw audio intermediates.
+*.pcm
+*.flac
+
+# Node.
+node_modules/
+

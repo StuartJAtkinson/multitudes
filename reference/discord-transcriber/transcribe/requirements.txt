@@ -1,0 +1,12 @@
+# Transcription dependencies.
+#
+# IMPORTANT: install CUDA-enabled torch FIRST, before this file, so whisperx
+# binds to the GPU instead of pulling a CPU-only torch. For the RTX 2080 SUPER:
+#
+#   pip install torch torchaudio --index-url https://download.pytorch.org/whl/cu121
+#
+# Then:  pip install -r requirements.txt
+#
+# Also required on PATH: ffmpeg (WhisperX uses it to decode/resample the FLACs).
+
+whisperx>=3.1.1

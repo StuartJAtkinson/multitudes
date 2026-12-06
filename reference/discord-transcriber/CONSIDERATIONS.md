@@ -1,0 +1,1 @@
+# Considerations — discord-transcriber
