@@ -86,7 +86,7 @@ async function carriedRows(
   const { rows } = await query<SnapshotRow>(
     `SELECT id, source_type, source_id, title, url, updated_at
      FROM items
-     WHERE source_type = ANY($1::text[]) AND source_id IS NOT NULL`,
+     WHERE source_type = ANY($1::source_type[]) AND source_id IS NOT NULL`,
     [sourceTypes],
   );
   return partitionCarried(rows, cutoff);

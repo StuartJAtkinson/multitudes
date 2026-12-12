@@ -102,7 +102,7 @@ export async function stampSeen(sourceTypes: string[], cutoff: Date = new Date()
   try {
     await query(
       `UPDATE items SET last_seen_at = NOW()
-       WHERE source_type = ANY($1::text[]) AND updated_at >= $2`,
+       WHERE source_type = ANY($1::source_type[]) AND updated_at >= $2`,
       [sourceTypes, cutoff],
     );
   } catch (e) {
@@ -121,7 +121,7 @@ export async function applyDates(sourceTypes: string[], limit = 5000): Promise<n
   try {
     const { rows } = await query<{ id: string; metadata: Record<string, unknown> }>(
       `SELECT id, metadata FROM items
-       WHERE source_type = ANY($1::text[])
+       WHERE source_type = ANY($1::source_type[])
          AND published_at IS NULL AND related_at IS NULL
          AND metadata IS NOT NULL AND metadata <> '{}'::jsonb
        LIMIT $2`,
@@ -132,20 +132,24 @@ export async function applyDates(sourceTypes: string[], limit = 5000): Promise<n
     const ids: string[] = [];
     const published: (Date | null)[] = [];
     const related: (Date | null)[] = [];
+    const estimated: boolean[] = [];
     for (const row of rows) {
       const d = deriveDates(row.metadata);
       ids.push(row.id);
       published.push(d.publishedAt ?? null);
       related.push(d.relatedAt ?? null);
+      // The flag describes the date a date-filter would use: engagement
+      // first, then publication.
+      estimated.push(d.relatedAt ? !!d.relatedEstimated : !!d.publishedEstimated);
     }
 
     await query(
       `UPDATE items AS i
-       SET published_at = d.published, related_at = d.related
-       FROM unnest($1::uuid[], $2::timestamptz[], $3::timestamptz[])
-            AS d(id, published, related)
+       SET published_at = d.published, related_at = d.related, date_estimated = d.estimated
+       FROM unnest($1::uuid[], $2::timestamptz[], $3::timestamptz[], $4::boolean[])
+            AS d(id, published, related, estimated)
        WHERE i.id = d.id`,
-      [ids, published, related],
+      [ids, published, related, estimated],
     );
     return rows.length;
   } catch (e) {

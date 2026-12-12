@@ -27,6 +27,8 @@ import { importPocketCsv } from '../connectors/pocket.js';
 import { importWallabagJson } from '../connectors/wallabag.js';
 import { importOpml } from '../connectors/opml.js';
 import { importMetaHorizon } from '../connectors/meta_horizon.js';
+import { importFeed, importSubscribedFeeds } from '../connectors/rss.js';
+import { importDiscordTranscripts } from '../connectors/discord.js';
 import { runWithDrift } from '../ai/drift.js';
 
 import path from 'path';
@@ -302,6 +304,58 @@ router.post('/meta_horizon', async (req, res) => {
     });
   } catch (e) {
     console.error('Meta Horizon import error:', e);
+    res.status(500).json({ error: (e as Error).message });
+  }
+});
+
+// RSS/Atom feeds. Without a url, fetches every feed recorded by an OPML
+// import — the OPML importer stores the subscriptions, this reads them.
+router.post('/rss', async (req, res) => {
+  try {
+    const url = typeof req.body?.url === 'string' ? req.body.url.trim() : null;
+    if (url) {
+      if (!/^https?:/i.test(url)) {
+        return res.status(400).json({ error: 'Expected an http(s) feed url' });
+      }
+      const { result, drift } = await runWithDrift(['rss_entry'], () => importFeed(url), 'rss');
+      return res.json({ success: true, imported: result.items, feed: result.feed, drift });
+    }
+
+    const { result, drift } = await runWithDrift(['rss_entry'], () => importSubscribedFeeds(), 'rss');
+    res.json({
+      success: true,
+      imported: result.items,
+      feeds: result.feeds,
+      failed: result.failed,
+      drift,
+      message: `Fetched ${result.feeds} feeds, ${result.items} entries (${result.failed.length} failed)`,
+    });
+  } catch (e) {
+    console.error('RSS import error:', e);
+    res.status(500).json({ error: (e as Error).message });
+  }
+});
+
+// A recorded Discord voice session — the master.json produced by the
+// discord-transcriber pipeline (one entry per spoken segment).
+router.post('/discord', async (req, res) => {
+  try {
+    const content = typeof req.body?.content === 'string' ? req.body.content : null;
+    if (!content) {
+      return res.status(400).json({ error: 'Expected { content: "..." } with the master.json text' });
+    }
+    const { result, drift } = await runWithDrift(['discord_transcript'], () => importDiscordTranscripts(content));
+    res.json({
+      success: true,
+      imported: result.items,
+      session: result.session,
+      speakers: result.speakers,
+      startedAt: result.startedAt,
+      drift,
+      message: `Imported ${result.items} transcript segments from ${result.session}`,
+    });
+  } catch (e) {
+    console.error('Discord import error:', e);
     res.status(500).json({ error: (e as Error).message });
   }
 });

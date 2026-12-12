@@ -1,6 +1,6 @@
 import fs from 'fs';
 import path from 'path';
-import { fileURLToPath } from 'url';
+import { fileURLToPath, pathToFileURL } from 'url';
 import dotenv from 'dotenv';
 import pg from 'pg';
 
@@ -16,21 +16,32 @@ const pool = new Pool({
   connectionString: process.env.DATABASE_URL,
 });
 
+/**
+ * Order the migration files.
+ *
+ * schema.sql goes FIRST: it creates categories/items/entities/facets and the
+ * source_type enum, and every numbered migration alters those. (The old
+ * 'zzz' anchor put it last, so 002's `REFERENCES entities` and 003's
+ * `ALTER TABLE items` both failed on a fresh database.)
+ *
+ * The numbered files then run in numeric order, because they build on each
+ * other: 002 needs entities, 007 needs 005's scraper tables.
+ *
+ * schema.sql's view must not reference entities.wikidata_qid — 004 adds that
+ * column and 006 recreates the view with it.
+ */
+export function migrationOrder(files: string[]): string[] {
+  const numbered = files.filter((f) => f !== 'schema.sql').sort();
+  return files.includes('schema.sql') ? ['schema.sql', ...numbered] : numbered;
+}
+
 async function migrate() {
   console.log('Running migrations...');
 
   try {
-    // Apply schema.sql first (base tables + identity layer), then any
-    // 00N_*.sql files in order. Each file is a full SQL script run as one
-    // batch — they must be idempotent because migrate is re-runnable.
-    const files = fs.readdirSync(__dirname)
-      .filter(f => f.endsWith('.sql'))
-      .sort((a, b) => {
-        // Numeric-prefix-aware: schema.sql sorts after 002_*.sql so we anchor it last.
-        const na = a === 'schema.sql' ? 'zzz' : a;
-        const nb = b === 'schema.sql' ? 'zzz' : b;
-        return na.localeCompare(nb);
-      });
+    // Each file is a full SQL script run as one batch — they must be
+    // idempotent because migrate is re-runnable.
+    const files = migrationOrder(fs.readdirSync(__dirname).filter((f) => f.endsWith('.sql')));
 
     for (const f of files) {
       const full = path.join(__dirname, f);
@@ -58,4 +69,7 @@ async function migrate() {
   }
 }
 
-migrate();
+// Only run when invoked as a script, so the test can import migrationOrder.
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+  migrate();
+}

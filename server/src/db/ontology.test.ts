@@ -123,7 +123,7 @@ test('every source the project actually writes is mapped', () => {
     'x_like', 'x_bookmark', 'spotify_artist', 'spotify_save', 'pocket_save',
     'wallabag_entry', 'wallabag_star', 'opml_subscription',
     'meta_horizon_friend', 'meta_horizon_avatar', 'meta_horizon_world_saved',
-    'meta_horizon_world_visited', 'manual',
+    'meta_horizon_world_visited', 'rss_entry', 'discord_transcript', 'manual',
   ]) {
     assert.ok(mapped.has(st), `${st} is not mapped to a lattice cell`);
   }
@@ -139,6 +139,10 @@ test('the identity-sensitive set is the one a handle or a name can appear in', (
   assert.equal(sourceIsIdentitySensitive('pocket_save'), false);
   assert.equal(sourceIsIdentitySensitive('chrome_bookmark'), false);
   assert.equal(sourceIsIdentitySensitive('meta_horizon_world_visited'), false);
+  // A voice transcript is what you said — identifying by construction.
+  assert.equal(sourceIsIdentitySensitive('discord_transcript'), true);
+  // A feed post is the author's content, not yours.
+  assert.equal(sourceIsIdentitySensitive('rss_entry'), false);
 });
 
 test('a followed person sits in culture/whole, a consumed thing in mind/part', () => {

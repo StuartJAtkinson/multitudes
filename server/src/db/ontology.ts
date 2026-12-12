@@ -346,6 +346,8 @@ export const SOURCE_DIMENSIONS: SourceDimensionSeed[] = [
   { source_type: 'meta_horizon_avatar', tok_cell_key: 'culture/whole', ontology_term_key: 'creator', identity_sensitive: true, notes: 'An avatar is an identity anchor.' },
   { source_type: 'meta_horizon_world_saved', tok_cell_key: 'culture/part', ontology_term_key: 'virtual_world', identity_sensitive: false, notes: null },
   { source_type: 'meta_horizon_world_visited', tok_cell_key: 'mind/part', ontology_term_key: 'behavior', identity_sensitive: false, notes: null },
+  { source_type: 'rss_entry', tok_cell_key: 'culture/part', ontology_term_key: 'website', identity_sensitive: false, notes: 'A post you chose to read. The content is the author’s; the subscription is yours.' },
+  { source_type: 'discord_transcript', tok_cell_key: 'mind/part', ontology_term_key: 'behavior', identity_sensitive: true, notes: 'What you said, verbatim, with speaker and time. The most identity-revealing source here.' },
   { source_type: 'manual', tok_cell_key: 'culture/part', ontology_term_key: 'concept', identity_sensitive: false, notes: null },
 ];
 

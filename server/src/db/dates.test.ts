@@ -1,7 +1,7 @@
 // dates.test.ts — runnable self-check for the metadata date miner.
 // Run with: `tsx server/src/db/dates.test.ts`. No DB.
 import assert from 'node:assert/strict';
-import { deriveDates, effectiveDate } from './dates.js';
+import { deriveDates, effectiveDate, resolveRelativeTimestamp } from './dates.js';
 
 let passed = 0;
 function test(name: string, fn: () => void) {
@@ -77,6 +77,65 @@ test('effectiveDate: engagement wins, then publication, then first seen', () => 
   assert.equal(effectiveDate(null, p, f)?.toISOString(), p.toISOString());
   assert.equal(effectiveDate(null, null, f)?.toISOString(), f.toISOString());
   assert.equal(effectiveDate(null, null, null), null);
+});
+
+// ── Relative timestamps (ported from socialMediaArchiver) ──────────────────
+
+const NOW = new Date('2026-12-06T12:00:00Z');
+
+test('resolveRelativeTimestamp: a relative string becomes an absolute date', () => {
+  const r = resolveRelativeTimestamp('3 days ago', NOW);
+  assert.equal(r.iso, '2026-12-03T12:00:00.000Z');
+  assert.equal(r.estimated, true);
+});
+
+test('resolveRelativeTimestamp: a/an/one all mean one', () => {
+  assert.equal(resolveRelativeTimestamp('a minute ago', NOW).iso, '2026-12-06T11:59:00.000Z');
+  assert.equal(resolveRelativeTimestamp('an hour ago', NOW).iso, '2026-12-06T11:00:00.000Z');
+  assert.equal(resolveRelativeTimestamp('one day ago', NOW).iso, '2026-12-05T12:00:00.000Z');
+});
+
+test('resolveRelativeTimestamp: every unit is understood', () => {
+  assert.equal(resolveRelativeTimestamp('30 seconds ago', NOW).iso, '2026-12-06T11:59:30.000Z');
+  assert.equal(resolveRelativeTimestamp('2 weeks ago', NOW).iso, '2026-11-22T12:00:00.000Z');
+  // Months and years are calendar averages, not 30/365-day approximations.
+  const daysAgo = (s: string) => (NOW.getTime() - new Date(resolveRelativeTimestamp(s, NOW).iso).getTime()) / 86_400_000;
+  assert.ok(Math.abs(daysAgo('1 month ago') - 30.436875) < 0.001);
+  assert.ok(Math.abs(daysAgo('1 year ago') - 365.2425) < 0.001);
+});
+
+test('resolveRelativeTimestamp: the edited spellings are accepted', () => {
+  assert.equal(resolveRelativeTimestamp('Edited 3 days ago', NOW).iso, '2026-12-03T12:00:00.000Z');
+  assert.equal(resolveRelativeTimestamp('3 days ago (edited)', NOW).iso, '2026-12-03T12:00:00.000Z');
+});
+
+test('resolveRelativeTimestamp: an unreadable string resolves to nothing', () => {
+  // An empty date is honest; a wrong one is not.
+  assert.deepEqual(resolveRelativeTimestamp('last Tuesday-ish', NOW), { iso: '', estimated: false });
+  assert.deepEqual(resolveRelativeTimestamp('', NOW), { iso: '', estimated: false });
+  assert.deepEqual(resolveRelativeTimestamp(null, NOW), { iso: '', estimated: false });
+  assert.deepEqual(resolveRelativeTimestamp(42, NOW), { iso: '', estimated: false });
+});
+
+test('deriveDates: a relative metadata date is resolved and flagged', () => {
+  // The resolver anchors on "now", so assert the shape, not the instant.
+  const before = Date.now() - 2 * 86_400_000;
+  const d = deriveDates({ created_at: '2 days ago' });
+  assert.equal(d.publishedEstimated, true);
+  assert.ok(d.publishedAt && d.publishedAt.getTime() >= before - 1000);
+  assert.ok(d.publishedAt && d.publishedAt.getTime() <= Date.now());
+});
+
+test('deriveDates: an absolute date is not flagged as estimated', () => {
+  const d = deriveDates({ created_at: '2026-03-04T10:00:00Z' });
+  assert.equal(d.publishedEstimated, false);
+});
+
+test('deriveDates: a connector can flag its own date as estimated', () => {
+  // The convention: the flag sits next to the date, named <key>Estimated.
+  const d = deriveDates({ created_at: '2026-03-04T10:00:00Z', created_atEstimated: true });
+  assert.equal(d.publishedAt?.toISOString(), '2026-03-04T10:00:00.000Z');
+  assert.equal(d.publishedEstimated, true);
 });
 
 console.log(`\n${passed} passed`);

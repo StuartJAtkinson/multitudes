@@ -129,7 +129,13 @@ CREATE TRIGGER update_entities_updated_at
 
 -- Live snapshot view for the suggest endpoint: every entity not yet bound to
 -- a facet, plus a count of items per entity and the most-common URL host.
-CREATE OR REPLACE VIEW v_unassigned_entities AS
+--
+-- This view deliberately does NOT select entities.wikidata_qid: schema.sql
+-- runs first, and 004 adds that column afterwards. 006 recreates this view
+-- with wikidata_qid included. DROP first because CREATE OR REPLACE VIEW
+-- cannot drop a column from an existing view.
+DROP VIEW IF EXISTS v_unassigned_entities;
+CREATE VIEW v_unassigned_entities AS
 SELECT
   e.id,
   e.name,
@@ -151,9 +157,8 @@ SELECT
       ORDER BY c DESC
       LIMIT 1
     ) h
-  ) AS primary_host,
-  e.wikidata_qid
+  ) AS primary_host
 FROM entities e
 LEFT JOIN items i ON i.entity_id = e.id
 WHERE e.facet_id IS NULL
-GROUP BY e.id, e.name, e.kind, e.decided, e.metadata, e.wikidata_qid;
+GROUP BY e.id, e.name, e.kind, e.decided, e.metadata;

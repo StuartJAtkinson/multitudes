@@ -48,7 +48,9 @@ evidence; one that records *your behaviour over time* is the richest of all.
 | X / Twitter | following, bookmarks, likes | API | **high** | mid | culture/whole |
 | Spotify | artists, saved | API | low | high | culture/whole |
 | Pocket / Wallabag | saved articles, tags | EXPORT | low | high | mind/part |
-| OPML / RSS | subscriptions | EXPORT | low | mid | mind/part |
+| OPML subscriptions | feed list, folder structure | EXPORT | low | mid | mind/part |
+| RSS / Atom feeds | posts, authors, categories, enclosures | API | low | **high** | culture/part |
+| Discord voice sessions | spoken segments, speakers, timings | EXPORT | **high** | high | mind/part |
 | Meta Horizon | profile, connections, avatars, worlds | EXPORT | **high** | high | culture/whole |
 
 ---

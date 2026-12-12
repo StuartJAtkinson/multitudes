@@ -1,6 +1,0 @@
-# This code runs in Linux containers — normalize to LF to avoid CRLF breakage.
-* text=auto eol=lf
-*.png binary
-*.jpg binary
-*.flac binary
-*.pcm binary
